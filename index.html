@@ -1,0 +1,1287 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Équations en balance</title>
+<style>
+:root {
+  --fond: #eef0f7; --surface: #ffffff; --surface-2: #f6f7fb; --bordure: #e3e6ef; --encre: #151a2c; --doux: #697089;
+  --primaire: #4f46e5; --primaire-2: #6d5ff5; --primaire-doux: #eceafe; --sur-primaire: #ffffff;
+  --succes: #15803d; --succes-doux: #e3f6ea; --danger: #c62828; --danger-doux: #fdecec; --info-doux: #eef2ff;
+  --bleu: #1f4fd1; --rouge: #cf2e2e; --vert: #2c8a46;
+  --pos-x: #2a68b1; --pos-u: #a9cbee; --neg-x: #d9731a; --neg-u: #f7c690; --hach: rgba(60,30,0,.45);
+  --boite: #2a68b1; --poids: #4b505c; --bois: #8a6a45; --plateau: #6d7380; --tapis: #f6f7fb;
+  --ombre: 0 1px 2px rgba(20,24,40,.05), 0 10px 30px rgba(20,24,40,.07);
+  --ombre-forte: 0 4px 10px rgba(20,24,40,.08), 0 20px 50px rgba(20,24,40,.14);
+  --rayon: 18px; --maths: "Latin Modern Math", "STIX Two Math", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --fond: #0f1220; --surface: #181c2e; --surface-2: #1f2438; --bordure: #2c3250; --encre: #eceefa; --doux: #9aa1bd;
+    --primaire: #8b83ff; --primaire-2: #a39cff; --primaire-doux: #29285a; --sur-primaire: #0f1220;
+    --succes: #4ade80; --succes-doux: #143322; --danger: #ff7b7b; --danger-doux: #3a1820; --info-doux: #222850;
+    --bleu: #82a6ff; --rouge: #ff6f66; --vert: #5fc77d;
+    --pos-x: #4c8ad6; --pos-u: #9dc1ea; --neg-x: #ef8a2c; --neg-u: #f5c68f; --hach: rgba(40,20,0,.55);
+    --boite: #4c8ad6; --poids: #8d93a1; --bois: #b48e62; --plateau: #9aa1af; --tapis: #1f2438;
+    --ombre: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25); --ombre-forte: 0 20px 50px rgba(0,0,0,.5);
+  }
+}
+:root[data-theme="dark"] {
+  --fond: #0f1220; --surface: #181c2e; --surface-2: #1f2438; --bordure: #2c3250; --encre: #eceefa; --doux: #9aa1bd;
+  --primaire: #8b83ff; --primaire-2: #a39cff; --primaire-doux: #29285a; --sur-primaire: #0f1220;
+  --succes: #4ade80; --succes-doux: #143322; --danger: #ff7b7b; --danger-doux: #3a1820; --info-doux: #222850;
+  --bleu: #82a6ff; --rouge: #ff6f66; --vert: #5fc77d;
+  --pos-x: #4c8ad6; --pos-u: #9dc1ea; --neg-x: #ef8a2c; --neg-u: #f5c68f; --hach: rgba(40,20,0,.55);
+  --boite: #4c8ad6; --poids: #8d93a1; --bois: #b48e62; --plateau: #9aa1af; --tapis: #1f2438;
+  --ombre: 0 1px 2px rgba(0,0,0,.3), 0 10px 30px rgba(0,0,0,.25); --ombre-forte: 0 20px 50px rgba(0,0,0,.5);
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; color: var(--encre); background: var(--fond);
+  background-image: radial-gradient(1200px 500px at 10% -10%, var(--primaire-doux), transparent 60%);
+  font: 16px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+button, input, select { font: inherit; color: inherit; }
+svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+/* Boutons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 16px;
+  border-radius: 12px; border: 1px solid var(--bordure); background: var(--surface); cursor: pointer; font-weight: 600;
+  transition: transform .12s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease; white-space: nowrap; }
+.btn:hover { border-color: var(--primaire); }
+.btn:active { transform: scale(.97); }
+.btn:focus-visible, .rond:focus-visible, .seg button:focus-visible, input:focus-visible, select:focus-visible, .carte-cote:focus-visible, .tuile-choix:focus-visible
+  { outline: 3px solid var(--primaire); outline-offset: 2px; }
+.btn.primaire { background: linear-gradient(135deg, var(--primaire), var(--primaire-2)); color: var(--sur-primaire); border-color: transparent;
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--primaire) 35%, transparent); }
+.btn.primaire:hover { box-shadow: 0 8px 24px color-mix(in srgb, var(--primaire) 45%, transparent); }
+.btn.grand { min-height: 52px; padding: 0 22px; font-size: 1.05rem; border-radius: 14px; }
+.btn.fantome { background: transparent; border-color: transparent; color: var(--doux); }
+.btn.fantome:hover { background: var(--surface-2); color: var(--encre); }
+.btn[disabled], .rond[disabled] { opacity: .4; cursor: not-allowed; transform: none; box-shadow: none; }
+.rond { width: 44px; height: 44px; border-radius: 50%; display: inline-grid; place-items: center; border: 1px solid var(--bordure);
+  background: var(--surface); cursor: pointer; color: var(--encre); transition: background .2s, transform .12s; }
+.rond:hover { background: var(--surface-2); }
+.rond:active { transform: scale(.94); }
+.rond[aria-pressed="true"], .rond[aria-expanded="true"] { background: var(--primaire-doux); color: var(--primaire); border-color: var(--primaire); }
+
+/* Barre du haut */
+.barre { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 14px; padding: 10px 20px;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); backdrop-filter: blur(14px); border-bottom: 1px solid var(--bordure); }
+.marque { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.logo { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; color: #fff;
+  background: linear-gradient(135deg, var(--primaire), #22a3c4); box-shadow: 0 4px 14px color-mix(in srgb, var(--primaire) 40%, transparent); }
+.logo svg { width: 24px; height: 24px; stroke: #fff; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.marque strong { display: block; font-size: 1rem; line-height: 1.1; }
+.marque small { color: var(--doux); font-family: var(--maths); font-size: .95rem; }
+.eq-zone { flex: 1; display: flex; justify-content: center; min-width: 0; }
+.eq-actuelle { font-family: var(--maths); font-size: 1.55rem; padding: 4px 18px; border-radius: 999px; border: 1px dashed transparent;
+  background: transparent; cursor: text; color: var(--bleu); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.eq-actuelle:hover { border-color: var(--bordure); background: var(--surface-2); }
+#form-eq { display: none; gap: 8px; width: min(480px, 100%); }
+#form-eq.ouvert { display: flex; }
+#form-eq input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1.5px solid var(--primaire); padding: 0 14px;
+  background: var(--surface); font-family: var(--maths); font-size: 1.25rem; }
+.outils { display: flex; gap: 8px; align-items: center; }
+
+/* Sous-barre : réglages principaux */
+.reglages { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 20px 0; max-width: 1500px; margin: 0 auto; }
+.groupe { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.seg { display: inline-flex; padding: 4px; gap: 2px; background: var(--surface); border: 1px solid var(--bordure); border-radius: 14px; box-shadow: var(--ombre); }
+.seg button { display: inline-flex; align-items: center; gap: 7px; border: 0; background: transparent; border-radius: 10px; min-height: 38px;
+  padding: 0 14px; cursor: pointer; color: var(--doux); font-weight: 600; transition: background .2s, color .2s; }
+.seg button svg { width: 18px; height: 18px; }
+.seg button[aria-pressed="true"] { background: var(--primaire-doux); color: var(--primaire); }
+.niveau { position: relative; display: inline-flex; align-items: center; background: var(--surface); border: 1px solid var(--bordure);
+  border-radius: 14px; box-shadow: var(--ombre); padding-left: 14px; }
+.niveau span { color: var(--doux); font-size: .85rem; font-weight: 600; }
+.niveau select { appearance: none; border: 0; background: transparent; min-height: 46px; padding: 0 36px 0 8px; font-weight: 600; cursor: pointer; max-width: 62vw; }
+.niveau::after { content: ""; position: absolute; right: 14px; width: 8px; height: 8px; border-right: 2px solid var(--doux); border-bottom: 2px solid var(--doux);
+  transform: rotate(45deg) translateY(-3px); pointer-events: none; }
+
+/* Panneau de réglages */
+.panneau { position: absolute; right: 20px; top: 64px; z-index: 30; width: min(360px, calc(100vw - 32px)); background: var(--surface);
+  border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre-forte); padding: 8px; display: none; }
+.panneau.ouvert { display: block; animation: monte .18s ease-out; }
+.option { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 12px; border-radius: 12px; cursor: pointer; }
+.option:hover { background: var(--surface-2); }
+.option b { display: block; font-size: .95rem; }
+.option small { color: var(--doux); }
+.interrupteur { position: relative; width: 46px; height: 28px; flex: none; }
+.interrupteur input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.interrupteur i { position: absolute; inset: 0; border-radius: 999px; background: var(--bordure); transition: background .2s; pointer-events: none; }
+.interrupteur i::after { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.interrupteur input:checked + i { background: var(--primaire); }
+.interrupteur input:checked + i::after { transform: translateX(18px); }
+.interrupteur input:focus-visible + i { outline: 3px solid var(--primaire); outline-offset: 2px; }
+
+/* Mise en page */
+main { max-width: 1500px; margin: 0 auto; padding: 14px 20px 28px; display: grid; gap: 18px;
+  grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); grid-template-areas: "scene cahier" "dock cahier"; align-items: start; }
+@media (max-width: 920px) { main { grid-template-columns: minmax(0, 1fr); grid-template-areas: "scene" "dock" "cahier"; } }
+.carte { background: var(--surface); border: 1px solid var(--bordure); border-radius: var(--rayon); box-shadow: var(--ombre); min-width: 0; }
+.entete { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 14px 16px 0; }
+.entete h2 { margin: 0; font-size: .78rem; letter-spacing: .08em; text-transform: uppercase; color: var(--doux); }
+.puce { font-size: .8rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--primaire-doux); color: var(--primaire); }
+
+#scene { grid-area: scene; position: relative; overflow: hidden; }
+#svg { display: block; width: 100%; height: auto; }
+#cache { position: absolute; inset: 52px 16px 76px; display: none; place-items: center; text-align: center; gap: 12px; align-content: center;
+  border-radius: 14px; background: repeating-linear-gradient(-45deg, var(--surface-2) 0 12px, var(--surface) 12px 24px); color: var(--doux); }
+#scene.cachee #cache { display: grid; }
+#scene.cachee #svg { visibility: hidden; }
+#legende { margin: 0 16px 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface-2); min-height: 44px; font-size: .95rem; }
+#legende.flash { animation: flash .8s ease-out; }
+#legende:empty { display: none; }
+#legende button { margin-left: 8px; }
+.formule { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font-size: 1.1rem; font-family: var(--maths); }
+.formule svg { vertical-align: middle; }
+.formule .pt { font-family: system-ui, sans-serif; font-size: .95rem; color: var(--doux); }
+.formule .gros { font-size: 1.5rem; }
+.formule b { font-family: system-ui, sans-serif; }
+.formule b.gros { font-family: var(--maths); }
+.formule .rg { color: var(--rouge); font-family: var(--maths); font-size: 1.4rem; }
+.formule .ko { color: var(--rouge); }
+.formule .sep { width: 18px; }
+body.projection .formule { font-size: 1.5rem; }
+body.projection .formule .gros { font-size: 2rem; }
+.cles { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--doux); font-size: .85rem; padding: 10px 16px 14px; }
+.cles span { display: inline-flex; align-items: center; gap: 6px; }
+.cles svg { width: 20px; height: 20px; }
+
+/* Dock d'actions contextuel */
+#dock { grid-area: dock; padding: 18px; }
+.dock-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.dock-tete h3 { margin: 0; font-size: 1.15rem; }
+.dock-tete p { margin: 2px 0 0; color: var(--doux); font-size: .92rem; }
+.dock-aux { display: flex; gap: 8px; flex: none; }
+.etapes { display: flex; gap: 6px; margin-bottom: 14px; }
+.etapes i { height: 5px; flex: 1; border-radius: 99px; background: var(--bordure); transition: background .3s; }
+.etapes i.fait { background: var(--primaire); }
+.etapes i.encours { background: linear-gradient(90deg, var(--primaire), var(--bordure)); }
+.panneau-action { animation: monte .25s ease-out; }
+.panneau-action[hidden] { display: none; }
+.ligne-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+.cotes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.carte-cote { position: relative; border: 1.5px solid var(--bordure); border-radius: 16px; background: var(--surface-2); padding: 16px 14px 14px; cursor: pointer;
+  text-align: center; transition: border-color .2s, transform .12s, box-shadow .2s; }
+.carte-cote:hover { border-color: var(--primaire); box-shadow: var(--ombre); }
+.carte-cote:active { transform: scale(.98); }
+.carte-cote .membre { font-family: var(--maths); font-size: 1.5rem; display: block; margin-bottom: 6px; }
+.carte-cote .lib { font-weight: 650; color: var(--doux); font-size: .92rem; }
+.carte-cote .badge-conseil { position: absolute; top: -10px; left: 50%; transform: translateX(-50%); font-size: .72rem; font-weight: 800; letter-spacing: .04em;
+  text-transform: uppercase; padding: 3px 10px; border-radius: 99px; background: var(--primaire); color: var(--sur-primaire); }
+.note { color: var(--doux); font-size: .88rem; margin: 10px 2px 0; }
+
+.choix-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+@media (max-width: 520px) { .choix-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tuile-choix { border: 1.5px solid var(--bordure); background: var(--surface-2); border-radius: 14px; padding: 10px 6px 8px; cursor: pointer;
+  display: grid; justify-items: center; gap: 4px; transition: border-color .2s, transform .12s, background .2s; }
+.tuile-choix svg { width: 44px; height: 44px; }
+.tuile-choix span { font-size: .85rem; font-weight: 650; color: var(--doux); }
+.tuile-choix:hover { border-color: var(--primaire); }
+.tuile-choix[aria-pressed="true"] { border-color: var(--primaire); background: var(--primaire-doux); }
+.tuile-choix[aria-pressed="true"] span { color: var(--primaire); }
+.composer { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
+.stepper { display: inline-flex; align-items: center; border: 1px solid var(--bordure); border-radius: 12px; overflow: hidden; background: var(--surface); }
+.stepper button { width: 44px; height: 44px; border: 0; background: transparent; cursor: pointer; font-size: 1.3rem; color: var(--doux); }
+.stepper button:hover { background: var(--surface-2); color: var(--encre); }
+.stepper output { min-width: 40px; text-align: center; font-weight: 700; font-size: 1.1rem; }
+.apercu { font-family: var(--maths); font-size: 1.45rem; color: var(--rouge); min-width: 3ch; }
+.ou-taper { display: flex; gap: 8px; align-items: center; margin-top: 12px; color: var(--doux); font-size: .9rem; flex-wrap: wrap; }
+.champ { height: 44px; border-radius: 12px; border: 1px solid var(--bordure); background: var(--surface); padding: 0 12px; min-width: 0;
+  font-family: var(--maths); font-size: 1.2rem; }
+.champ.petit { width: 7.5em; }
+.lien { background: none; border: 0; color: var(--primaire); cursor: pointer; font-weight: 600; padding: 6px 0; }
+.forme-isolee { font-family: var(--maths); font-size: 1.6rem; color: var(--encre); }
+.gros-signe { font-size: 2rem; color: var(--rouge); font-weight: 700; padding: 0 4px; }
+.casse-boite { padding: 14px; border-radius: 14px; background: var(--danger-doux); color: var(--danger); font-weight: 600; margin-bottom: 12px; }
+.bravo-boite { padding: 16px; border-radius: 14px; background: var(--succes-doux); color: var(--succes); font-weight: 650; margin-bottom: 12px;
+  display: flex; align-items: center; gap: 10px; }
+
+/* Rédaction façon cahier */
+#cahier { grid-area: cahier; display: flex; flex-direction: column; position: sticky; top: 80px; }
+.papier { margin: 12px 16px 16px; border-radius: 14px; border: 1px solid var(--bordure); padding: 10px 6px 14px;
+  background: var(--surface) repeating-linear-gradient(transparent 0 51px, color-mix(in srgb, var(--bordure) 70%, transparent) 51px 52px);
+  background-position: 0 6px; position: relative; min-height: 360px; }
+.papier::before { content: ""; position: absolute; top: 0; bottom: 0; left: 46px; width: 2px; background: color-mix(in srgb, var(--rouge) 30%, transparent); }
+#lignes { list-style: none; margin: 0; padding: 0; font-family: var(--maths); font-size: 1.6rem; }
+#lignes li { display: grid; grid-template-columns: 46px 1fr; align-items: center; min-height: 52px; }
+#lignes li.nouvelle { animation: glisse .45s cubic-bezier(.2,.8,.2,1); }
+#lignes li.nouvelle .rouge { animation: lueur 1.2s ease-out .2s; border-radius: 4px; }
+#lignes li .m { text-align: center; white-space: nowrap; overflow-x: auto; padding: 0 8px; }
+#lignes li.bleu .m { color: var(--bleu); }
+#lignes li.phrase .m, #lignes li.conclusion .m { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 1rem; white-space: normal; }
+#lignes li.casse .m { text-decoration: line-through wavy var(--rouge); text-decoration-thickness: 1px; }
+.badge { display: inline-grid; place-items: center; width: 1.25em; height: 1.25em; border: 2px solid var(--vert); color: var(--vert);
+  font: 700 .6em/1 system-ui, sans-serif; border-radius: 4px; justify-self: center; }
+.m i { font-style: italic; }
+.m .rouge { color: var(--rouge); }
+.op { padding: 0 .22em; }
+.eqs { padding: 0 .3em; }
+.eq-actuelle i, .carte-cote i, .forme-isolee i, .apercu i { font-style: italic; }
+.frac { display: inline-flex; flex-direction: column; vertical-align: middle; text-align: center; font-size: .82em; margin: 0 .1em; }
+.frac > span { padding: 0 .15em; line-height: 1.15; }
+.frac > .num { border-bottom: 1.5px solid currentColor; }
+#saisie { display: none; margin: 0 16px 16px; padding: 14px; border-radius: 14px; background: var(--primaire-doux); gap: 10px; flex-wrap: wrap; align-items: center; }
+#saisie.visible { display: flex; animation: monte .25s ease-out; }
+#saisie label { flex: 1 1 100%; font-weight: 650; color: var(--primaire); }
+#saisie .champ { flex: 1 1 180px; }
+.touches { display: flex; gap: 6px; flex-wrap: wrap; flex: 1 1 100%; }
+.touches button { min-width: 44px; height: 40px; border-radius: 10px; border: 1px solid var(--bordure); background: var(--surface); cursor: pointer;
+  font-family: var(--maths); font-size: 1.15rem; }
+.secoue { animation: secoue .4s; border-color: var(--danger) !important; }
+
+/* Bandeaux de message */
+#toasts { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); z-index: 50; display: grid; gap: 8px; width: min(620px, calc(100vw - 32px)); pointer-events: none; }
+.toast { pointer-events: auto; display: flex; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--surface);
+  border: 1px solid var(--bordure); box-shadow: var(--ombre-forte); animation: monte .25s ease-out; font-weight: 550; }
+.toast.erreur { background: var(--danger-doux); color: var(--danger); border-color: transparent; }
+.toast.succes { background: var(--succes-doux); color: var(--succes); border-color: transparent; }
+.toast.indice { background: var(--info-doux); border-color: transparent; }
+.toast.part { animation: descend .25s ease-in forwards; }
+.toast button { margin-left: auto; background: none; border: 0; cursor: pointer; color: inherit; opacity: .7; font-size: 1.1rem; line-height: 1; }
+
+/* Scène SVG */
+.tuile rect.corps { stroke: rgba(0,0,0,.3); stroke-width: 1.5; }
+.tuile.pos.x rect.corps { fill: var(--pos-x); }
+.tuile.pos.u rect.corps { fill: var(--pos-u); }
+.tuile.neg.x rect.corps { fill: var(--neg-x); }
+.tuile.neg.u rect.corps { fill: var(--neg-u); }
+.tuile text { font-family: "Times New Roman", serif; font-weight: 700; text-anchor: middle; dominant-baseline: central; }
+.tuile.x text { fill: #fff; font-style: italic; }
+.tuile.u text { fill: #10233d; }
+.tuile.neg.u text { fill: #3d1d00; }
+.tuile.nouveau rect.corps, .objet.nouveau .corps { stroke: var(--rouge); stroke-width: 4; stroke-dasharray: 7 4; }
+.objet .corps { stroke: rgba(0,0,0,.3); stroke-width: 1.5; }
+.objet.x .corps { fill: var(--boite); }
+.objet.u .corps { fill: var(--poids); }
+.objet text { font-family: "Times New Roman", serif; font-weight: 700; fill: #fff; text-anchor: middle; dominant-baseline: central; }
+.objet.x text { font-style: italic; }
+.tuile text.hors, .objet text.hors { fill: var(--encre); font-style: normal; }
+.objet.retire .corps { stroke: var(--rouge); stroke-width: 4; stroke-dasharray: 7 4; }
+.objet.retire .croix { stroke: var(--rouge); stroke-width: 4; stroke-linecap: round; }
+.tapis { fill: var(--tapis); stroke: var(--bordure); stroke-width: 2; }
+.etiquette { fill: var(--doux); font: 600 19px system-ui, sans-serif; text-anchor: middle; }
+.signe-eq { font: 400 76px "Times New Roman", serif; fill: var(--encre); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; }
+.signe-eq.faux { fill: var(--rouge); animation: secoue .45s; }
+.signe-eq.pulse { animation: pulse .7s ease-out; }
+.cadre-groupe { fill: none; stroke: var(--doux); stroke-width: 2; stroke-dasharray: 6 5; }
+.cadre-groupe.choisi { stroke: var(--vert); stroke-width: 3.5; stroke-dasharray: none; }
+.bois { fill: var(--bois); }
+.fil { stroke: var(--plateau); stroke-width: 2; }
+.plateau { fill: none; stroke: var(--plateau); stroke-width: 6; stroke-linecap: round; }
+.avis { font: 600 22px system-ui, sans-serif; fill: var(--encre); text-anchor: middle; }
+.avis.alerte { fill: var(--rouge); }
+.zero { font: 800 34px system-ui, sans-serif; fill: var(--vert); text-anchor: middle; dominant-baseline: central; opacity: 0; }
+
+/* Animations */
+.arrive { animation: arrive .55s cubic-bezier(.2,.9,.3,1.25) both; transform-box: fill-box; transform-origin: center; }
+.objet.arrive { animation-name: tombe; }
+.fusion { animation: fusion 1s ease-in-out forwards; transform-box: fill-box; transform-origin: center; }
+.zero.pop { animation: zero 1s ease-out forwards; }
+.envol { animation: envol .9s ease-in forwards; transform-box: fill-box; transform-origin: center; }
+.trace .croix { stroke-dasharray: 60; stroke-dashoffset: 60; animation: trace .4s ease-out forwards; }
+.apparait { animation: apparait .4s ease-out both; }
+.estompe { animation: estompe .5s ease-out .75s forwards; }
+.doux { animation: doux .45s ease-out both; transform-box: fill-box; transform-origin: center; }
+@keyframes arrive { from { opacity: 0; transform: translateY(-70px) scale(.6); } to { opacity: 1; transform: none; } }
+@keyframes tombe { from { opacity: 0; transform: translateY(-90px); } 70% { opacity: 1; transform: translateY(4px); } to { transform: none; } }
+@keyframes fusion { 0% { transform: none; } 45% { transform: translate(var(--dx), var(--dy)); } 60% { transform: translate(var(--dx), var(--dy)) scale(1.12); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) scale(0); opacity: 0; } }
+@keyframes zero { 0%, 45% { opacity: 0; } 60% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes envol { 0% { opacity: 1; } 25% { transform: translateY(6px); } 100% { opacity: 0; transform: translateY(-90px) rotate(-8deg); } }
+@keyframes trace { to { stroke-dashoffset: 0; } }
+@keyframes apparait { from { opacity: 0; } to { opacity: 1; } }
+@keyframes estompe { to { opacity: .25; } }
+@keyframes doux { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0% { transform: scale(1); } 40% { transform: scale(1.25); fill: var(--vert); } 100% { transform: scale(1); } }
+@keyframes secoue { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(4px); } }
+@keyframes glisse { from { opacity: 0; transform: translateY(-10px); clip-path: inset(0 0 100% 0); } to { opacity: 1; transform: none; clip-path: inset(0); } }
+@keyframes lueur { 0% { background: color-mix(in srgb, var(--rouge) 22%, transparent); } 100% { background: transparent; } }
+@keyframes monte { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes descend { to { opacity: 0; transform: translateY(8px); } }
+@keyframes flash { 0% { background: var(--primaire-doux); } 100% { background: var(--surface-2); } }
+
+body.projection { font-size: 19px; }
+body.projection #lignes { font-size: 2.1rem; }
+body.projection .cles, body.projection .marque div { display: none; }
+@media (max-width: 720px) {
+  .barre { flex-wrap: wrap; padding: 10px 16px; }
+  .eq-zone { order: 3; flex-basis: 100%; }
+  .marque div { display: none; }
+  .outils { margin-left: auto; }
+  .reglages, main { padding-left: 16px; padding-right: 16px; }
+  .seg button .txt-long { display: none; }
+  #cahier { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-nouveau" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2.3L22 18l-2.3.7L19 21l-.7-2.3L16 18l2.3-.7z"/></symbol>
+  <symbol id="i-reglages" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+  <symbol id="i-plein" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-annuler" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-recommencer" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-indice" viewBox="0 0 24 24"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V17h6v-.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></symbol>
+  <symbol id="i-oeil" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-crayon" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></symbol>
+  <symbol id="i-sans" viewBox="0 0 24 24"><path d="M3 3l18 18"/><path d="M10.6 5.1A10 10 0 0 1 12 5c6.5 0 10 7 10 7a17 17 0 0 1-3.2 4.2M6.6 6.6A17 17 0 0 0 2 12s3.5 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/></symbol>
+  <symbol id="i-suivant" viewBox="0 0 24 24"><path d="M6 4l11 8-11 8z" fill="currentColor"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M5 12l5 5L20 7"/></symbol>
+  <symbol id="i-balance" viewBox="0 0 24 24"><path d="M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></symbol>
+  <symbol id="i-tuiles" viewBox="0 0 24 24"><rect x="3" y="3" width="5" height="18" rx="1.5"/><rect x="11" y="3" width="5" height="18" rx="1.5"/><rect x="19" y="15" width="3" height="3" rx=".8"/></symbol>
+  <symbol id="i-fermer" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+</svg>
+
+<header class="barre">
+  <div class="marque">
+    <span class="logo"><svg viewBox="0 0 24 24"><use href="#i-balance"/></svg></span>
+    <div><strong>Équations</strong><small><i>ax</i> + <i>b</i> = <i>cx</i> + <i>d</i></small></div>
+  </div>
+  <div class="eq-zone">
+    <button class="eq-actuelle" id="eq-actuelle" type="button" title="Cliquer pour taper une autre équation"></button>
+    <form id="form-eq" autocomplete="off">
+      <input id="mon-eq" type="text" placeholder="Tape une équation : 3x − 7 = 5x + 2" aria-label="Taper une équation">
+      <button class="btn primaire" type="submit">OK</button>
+    </form>
+  </div>
+  <div class="outils">
+    <button class="btn primaire" id="nouvelle" type="button"><svg class="ic"><use href="#i-nouveau"/></svg><span class="txt-long">Nouvelle équation</span></button>
+    <button class="rond" id="btn-reglages" type="button" aria-expanded="false" aria-label="Réglages" title="Réglages"><svg class="ic"><use href="#i-reglages"/></svg></button>
+    <button class="rond" id="projection" type="button" aria-pressed="false" aria-label="Mode projection" title="Mode projection (plein écran)"><svg class="ic"><use href="#i-plein"/></svg></button>
+  </div>
+  <div class="panneau" id="panneau" role="dialog" aria-label="Réglages">
+    <label class="option"><div><b>Division détaillée</b><small>écrire −2x/−2 = 9/−2 avant x = …</small></div>
+      <span class="interrupteur"><input type="checkbox" id="detail"><i></i></span></label>
+    <label class="option"><div><b>Mode exploration</b><small>permettre de changer un seul membre, pour voir</small></div>
+      <span class="interrupteur"><input type="checkbox" id="explorer"><i></i></span></label>
+    <label class="option"><div><b>Animations</b><small>montrer chaque opération en mouvement</small></div>
+      <span class="interrupteur"><input type="checkbox" id="animations" checked><i></i></span></label>
+  </div>
+</header>
+
+<section class="reglages" aria-label="Réglages principaux">
+  <div class="groupe">
+    <label class="niveau"><span>Niveau</span><select id="niveau"></select></label>
+    <div class="seg" role="group" aria-label="Palier" id="palier">
+      <button type="button" data-v="1" aria-pressed="true" title="L’outil écrit chaque ligne"><svg class="ic"><use href="#i-oeil"/></svg><span class="txt-long">Je regarde</span></button>
+      <button type="button" data-v="2" aria-pressed="false" title="Tu écris les lignes, l’image t’aide"><svg class="ic"><use href="#i-crayon"/></svg><span class="txt-long">J’écris</span></button>
+      <button type="button" data-v="3" aria-pressed="false" title="Tu écris sans l’image"><svg class="ic"><use href="#i-sans"/></svg><span class="txt-long">Sans image</span></button>
+    </div>
+  </div>
+  <div class="seg" role="group" aria-label="Modèle" id="modele">
+    <button type="button" data-v="balance" aria-pressed="true"><svg class="ic"><use href="#i-balance"/></svg>Balance</button>
+    <button type="button" data-v="tuiles" aria-pressed="false"><svg class="ic"><use href="#i-tuiles"/></svg>Tuiles</button>
+  </div>
+</section>
+
+<main>
+  <section class="carte" id="scene" aria-label="Image de l’équation">
+    <div class="entete"><h2 id="titre-scene">Balance</h2><span class="puce" id="puce-etat">en équilibre</span></div>
+    <svg id="svg" viewBox="0 0 1000 540" role="img" aria-label=""></svg>
+    <div id="cache"><p style="font-size:2.5rem;margin:0">✎</p>
+      <button class="btn" type="button" id="voir-image"><svg class="ic"><use href="#i-oeil"/></svg>Voir l’image</button></div>
+    <p id="legende" aria-live="polite"></p>
+  </section>
+
+  <section class="carte" id="dock" aria-label="Que faire maintenant ?">
+    <div class="etapes" id="etapes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="dock-tete">
+      <div><h3 id="dock-titre"></h3><p id="dock-sous"></p></div>
+      <div class="dock-aux">
+        <button class="rond" id="indice" type="button" aria-label="Indice" title="Indice"><svg class="ic"><use href="#i-indice"/></svg></button>
+        <button class="rond" id="annuler" type="button" aria-label="Annuler l’étape" title="Annuler l’étape"><svg class="ic"><use href="#i-annuler"/></svg></button>
+        <button class="rond" id="recommencer" type="button" aria-label="Recommencer" title="Recommencer cette équation"><svg class="ic"><use href="#i-recommencer"/></svg></button>
+      </div>
+    </div>
+
+    <div class="panneau-action" id="p-cote" hidden>
+      <div class="cotes">
+        <button class="carte-cote" type="button" data-v="g"><span class="membre" id="cote-g"></span><span class="lib">x à gauche</span></button>
+        <button class="carte-cote" type="button" data-v="d"><span class="membre" id="cote-d"></span><span class="lib">x à droite</span></button>
+      </div>
+      <p class="note" id="conseil-cote"></p>
+    </div>
+
+    <div class="panneau-action" id="p-op" hidden>
+      <div class="choix-tuiles" id="choix-tuiles"></div>
+      <div class="composer">
+        <div class="stepper" aria-label="Combien ?">
+          <button type="button" id="moins" aria-label="Un de moins">−</button><output id="quantite">1</output><button type="button" id="plus" aria-label="Un de plus">+</button>
+        </div>
+        <span class="apercu" id="apercu" aria-live="polite"></span>
+        <button class="btn primaire grand" type="button" id="ajouter"><svg class="ic"><use href="#i-ok"/></svg><span id="ajouter-txt">Ajouter aux deux membres</span></button>
+      </div>
+      <form class="ou-taper" id="f-terme" autocomplete="off">
+        ou tape :
+        <input class="champ petit" id="terme" type="text" placeholder="−5x ou 7" aria-label="Terme à ajouter">
+        <button class="btn" type="submit">Ajouter</button>
+      </form>
+      <div class="ligne-actions" id="explo" hidden style="margin-top:10px">
+        <button class="btn fantome" type="button" id="seul-g">Seulement à gauche</button>
+        <button class="btn fantome" type="button" id="seul-d">Seulement à droite</button>
+      </div>
+    </div>
+
+    <div class="panneau-action" id="p-div" hidden>
+      <form class="ligne-actions" id="f-div" autocomplete="off">
+        <span class="forme-isolee" id="forme-isolee"></span>
+        <span class="gros-signe">÷</span>
+        <input class="champ petit" id="diviseur" type="text" placeholder="?" aria-label="Diviseur">
+        <button class="btn primaire grand" type="submit">Diviser</button>
+      </form>
+      <button class="lien" type="button" id="autre-op">+ autre opération</button>
+    </div>
+
+    <div class="panneau-action" id="p-reduire" hidden>
+      <button class="btn primaire grand" type="button" id="reduire"><svg class="ic"><use href="#i-ok"/></svg>Simplifier</button>
+    </div>
+
+    <div class="panneau-action" id="p-ecrire" hidden>
+      <p class="note" style="margin-top:0">✎ dans la rédaction</p>
+    </div>
+
+    <div class="panneau-action" id="p-casse" hidden>
+      <div class="casse-boite" id="casse-texte"></div>
+      <button class="btn primaire grand" type="button" id="annuler-casse"><svg class="ic"><use href="#i-annuler"/></svg>Annuler cette étape</button>
+    </div>
+
+    <div class="panneau-action" id="p-fin" hidden>
+      <div class="bravo-boite"><svg class="ic"><use href="#i-ok"/></svg><span id="bilan"></span></div>
+      <div class="ligne-actions">
+        <button class="btn primaire grand" type="button" id="nouvelle-fin"><svg class="ic"><use href="#i-nouveau"/></svg>Nouvelle équation</button>
+        <button class="btn" type="button" id="recommencer-fin"><svg class="ic"><use href="#i-recommencer"/></svg>Recommencer</button>
+      </div>
+    </div>
+
+    <div class="ligne-actions" id="auto" style="margin-top:14px">
+      <button class="btn" type="button" id="suivant"><svg class="ic"><use href="#i-suivant"/></svg>Étape suivante</button>
+    </div>
+  </section>
+
+  <section class="carte" id="cahier" aria-label="Rédaction">
+    <div class="entete"><h2>Rédaction</h2><span class="puce" id="puce-cote" hidden></span></div>
+    <div class="papier"><ol id="lignes" aria-live="polite"></ol></div>
+    <form id="saisie" autocomplete="off">
+      <label for="champ" id="consigne-saisie">Écris la ligne suivante :</label>
+      <input class="champ" id="champ" type="text" inputmode="text" spellcheck="false">
+      <button class="btn primaire" type="submit"><svg class="ic"><use href="#i-ok"/></svg>Valider</button>
+      <button class="btn fantome" type="button" id="montrer">Montrer (aide)</button>
+      <div class="touches" id="touches" aria-label="Touches">
+        <button type="button" data-t="x"><i>x</i></button><button type="button" data-t="−">−</button>
+        <button type="button" data-t="+">+</button><button type="button" data-t="=">=</button>
+        <button type="button" data-t="/">/</button><button type="button" data-t=",">,</button>
+      </div>
+    </form>
+  </section>
+</main>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="moteur.js"></script>
+<script>
+'use strict';
+const M = window.MoteurEquations;
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => document.querySelectorAll(s);
+const reduit = () => matchMedia('(prefers-reduced-motion: reduce)').matches || !S.animations;
+const attendre = (ms) => new Promise((r) => setTimeout(r, reduit() ? 0 : ms));
+
+const S = {
+  res: null, detail: false, explorer: false, animations: true, coteX: 'g', coteChoisi: false, palier: 1, modele: 'balance', niveau: 1,
+  aides: 0, erreurs: 0, signes: 0, occupe: false, theta: 0, indice: 0, imageVue: false, scene: null,
+  tuile: { x: true, s: -1 }, quantite: 1, nbLignes: 0, voirOp: false,
+};
+
+// ------------------------------------------------------------ outils d'écriture
+/** Nombre en clair pour les légendes et messages : « −4,5 », « −7/3 » ; nbP met un négatif entre parenthèses. */
+const nb = (f) => (f.n < 0 ? '−' : '') + (M.decimalFini(M.fr(Math.abs(f.n), f.d))?.replace('−', '') ?? `${Math.abs(f.n)}/${f.d}`);
+const nbP = (f) => (f.n < 0 ? `(${nb(f)})` : nb(f));
+const membreTexte = (ts) => M.texte(M.jetonsMembre(ts));
+function htmlJetons(jetons) {
+  return jetons.map((j) => {
+    const r = j.rouge ? ' rouge' : '';
+    switch (j.t) {
+      case 'nb': return `<span class="n${r}">${j.v}</span>`;
+      case 'x': return `<i class="${r}">x</i>`;
+      case 'signe': return `<span class="${r}">−</span>`;
+      case 'op': return `<span class="op${r}">${j.v}</span>`;
+      case 'eq': return '<span class="eqs">=</span>';
+      case 'frac': return `<span class="frac${r}"><span class="num">${htmlJetons(j.num)}</span><span class="den">${htmlJetons(j.den)}</span></span>`;
+      default: return `<span>${j.v}</span>`;
+    }
+  }).join('');
+}
+const htmlMembre = (ts) => htmlJetons(M.jetonsMembre(ts));
+const nomCote = (c) => (c === 'g' ? 'à gauche' : 'à droite');
+
+// ------------------------------------------------------------ objets dessinés à partir des termes
+function morceauTexte(f) { return M.decimalFini(f) ?? `${Math.abs(f.n)}/${f.d}`; }
+/** Une tuile (ou un objet de balance) par unité du coefficient ; la partie non entière devient un morceau. */
+function itemsDe(termes) {
+  const items = [];
+  termes.forEach((t, i) => {
+    const abs = M.fr(Math.abs(t.c.n), t.c.d), n = Math.floor(abs.n / abs.d), s = t.c.n < 0 ? -1 : 1;
+    for (let j = 0; j < n; j++) items.push({ k: t.x ? 'x' : 'u', s, rouge: !!t.rouge, terme: i });
+    const reste = M.moins(abs, M.fr(n));
+    if (!M.estNul(reste)) items.push({ k: t.x ? 'x' : 'u', s, rouge: !!t.rouge, terme: i, part: reste.n / reste.d, partTexte: morceauTexte(reste) });
+  });
+  return items;
+}
+const TAILLES = { tuiles: { x: [34, 88], u: [34, 34] }, balance: { x: [52, 52], u: [40, 38] } };
+
+/** Range des objets dans une zone à l'échelle s : x d'abord, puis les unités. null si ça déborde. */
+function ranger(items, zone, s, tailles, bas) {
+  const g = 9 * s, rangs = [];
+  let rang = [], larg = 0;
+  for (const k of ['x', 'u']) {
+    const its = items.filter((i) => i.k === k);
+    if (!its.length) continue;
+    if (rang.length) { rangs.push(rang); rang = []; larg = 0; }
+    for (const it of its) {
+      const w = tailles[k][0] * s * (it.part || 1), h = tailles[k][1] * s;
+      if (w > zone.w) return null;
+      if (larg + w > zone.w && rang.length) { rangs.push(rang); rang = []; larg = 0; }
+      rang.push({ it, w, h }); larg += w + g;
+    }
+  }
+  if (rang.length) rangs.push(rang);
+  const hs = rangs.map((r) => Math.max(...r.map((e) => e.h)));
+  const H = hs.reduce((a, b) => a + b, 0) + g * Math.max(0, rangs.length - 1);
+  if (H > zone.h) return null;
+  let y = bas ? zone.y + zone.h - H : zone.y + (zone.h - H) / 2;
+  const out = [];
+  rangs.forEach((r, ri) => {
+    const W = r.reduce((a, e) => a + e.w, 0) + g * (r.length - 1);
+    let x = zone.x + (zone.w - W) / 2;
+    for (const e of r) { out.push({ ...e.it, x, y: y + (hs[ri] - e.h), w: e.w, h: e.h }); x += e.w + g; }
+    y += hs[ri] + g;
+  });
+  return out;
+}
+/** La même échelle pour tous les groupes : deux membres comparables d'un coup d'œil. */
+function echelleCommune(lots, tailles, smax = 1.3) {
+  for (let s = smax; s > 0.12; s *= 0.92) if (lots.every(([items, zone]) => ranger(items, zone, s, tailles) !== null)) return s;
+  return null;
+}
+
+// ------------------------------------------------------------ balance : ce qu'elle sait montrer
+function valeurCachee() {
+  const sol = S.res.solution;
+  return sol.genre === 'unique' ? sol.x.n / sol.x.d : 1;
+}
+/** {ok, raison} : la balance ne connaît que des masses positives et on ne retire que ce qui est posé. */
+function balancePossible() {
+  const res = S.res, sol = res.solution;
+  if (sol.genre === 'unique' && sol.x.n <= 0)
+    return { ok: false, raison: sol.x.n === 0
+      ? 'La solution est 0 : une boîte de masse nulle ne se voit pas sur une balance.'
+      : 'La solution est négative : aucune boîte ne peut avoir une masse négative. Les tuiles, elles, savent représenter les opposés (−x, −1).',
+      court: sol.x.n === 0 ? 'solution 0' : 'solution négative' };
+  for (const [c, nom] of [['g', 'gauche'], ['d', 'droite']]) {
+    for (const x of [true, false]) {
+      const ts = res.etat[c].filter((t) => t.x === x);
+      const poses = ts.filter((t) => !t.rouge), ajouts = ts.filter((t) => t.rouge);
+      const negatifPose = poses.find((t) => t.c.n < 0);
+      if (negatifPose) return { ok: false, court: `${membreTexte([{ ...negatifPose, rouge: false }])} : pas de masse négative`, raison: `Le membre de ${nom} contient ${membreTexte([{ ...negatifPose, rouge: false }])} : on ne peut pas poser un nombre négatif sur un plateau.` };
+      if (ts.some((t) => t.c.d !== 1) && !(res.derniere.type === 'division' || res.phase === 'resolu'))
+        return { ok: false, court: 'coefficients non entiers', raison: 'Des coefficients non entiers ne se représentent pas avec des boîtes et des poids.' };
+      const dispo = poses.reduce((a, t) => a + t.c.n / t.c.d, 0);
+      const retire = ajouts.filter((t) => t.c.n < 0).reduce((a, t) => a - t.c.n / t.c.d, 0);
+      if (retire > dispo + 1e-9) {
+        const quoi = x ? 'boîte' : 'poids';
+        return { ok: false, court: `Seulement ${dispo} ${quoi}${dispo > 1 && x ? 's' : ''} à ${nom} : impossible d’en enlever ${retire}.`,
+          raison: `Il n’y a que ${dispo} ${quoi}${dispo > 1 && x ? 's' : ''} à ${nom} : on ne peut pas en enlever ${retire}. Mets les x de l’autre côté, ou passe aux tuiles.` };
+      }
+    }
+  }
+  return { ok: true };
+}
+/** Objets d'un plateau : positifs posés + ajouts ; les retraits marquent des objets déjà posés. */
+function objetsPlateau(termes) {
+  const out = [];
+  for (const x of [true, false]) {
+    const ts = termes.filter((t) => t.x === x);
+    const poses = itemsDe(ts.filter((t) => !t.rouge));
+    const ajoutes = itemsDe(ts.filter((t) => t.rouge && t.c.n > 0)).map((i) => ({ ...i, rouge: true }));
+    let retire = ts.filter((t) => t.rouge && t.c.n < 0).reduce((a, t) => a - t.c.n / t.c.d, 0);
+    for (let i = poses.length - 1; i >= 0 && retire > 1e-9; i--) { poses[i].retire = true; retire -= poses[i].part || 1; }
+    out.push(...poses, ...ajoutes);
+  }
+  return out;
+}
+const masse = (termes, xv) => termes.reduce((a, t) => a + (t.c.n / t.c.d) * (t.x ? xv : 1), 0);
+function angleCible() {
+  const xv = valeurCachee(), mg = masse(S.res.etat.g, xv), md = masse(S.res.etat.d, xv);
+  const diff = mg - md;
+  if (Math.abs(diff) < 1e-9) return 0;
+  return -Math.max(-13, Math.min(13, 4 + 30 * Math.abs(diff) / (Math.abs(mg) + Math.abs(md) + 1e-9))) * Math.sign(diff);
+}
+
+// ------------------------------------------------------------ dessin
+const st = (p) => (p.dx !== undefined ? ` style="--dx:${p.dx.toFixed(1)}px;--dy:${p.dy.toFixed(1)}px"` : (p.delai ? ` style="animation-delay:${p.delai}ms"` : ''));
+function dessinTuile(p, cls = '') {
+  const neg = p.s < 0, k = p.k;
+  const lab = p.part ? (neg ? '−' : '') + p.partTexte : (neg ? '−' : '') + (k === 'x' ? 'x' : '1');
+  const fs = p.part ? 20 : Math.max(9, Math.min(p.w, p.h) * 0.5);
+  const c = `tuile ${k} ${neg ? 'neg' : 'pos'}${p.rouge ? ' nouveau' : ''} ${cls}`;
+  const ty = p.part ? p.y + p.h + 16 : p.y + p.h / 2;   // un morceau trop étroit porte son nombre dessous
+  return `<g class="${c}"${st(p)}><rect class="corps" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${Math.min(5, p.w / 4)}"/>`
+    + (neg ? `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${Math.min(5, p.w / 4)}" fill="url(#hachures)" pointer-events="none"/>` : '')
+    + `<text class="${p.part ? 'hors' : ''}" x="${p.x + p.w / 2}" y="${ty}" font-size="${fs}">${lab}</text></g>`;
+}
+function dessinObjet(p, cls = '') {
+  const c = `objet ${p.k}${p.rouge ? ' nouveau' : ''}${p.retire ? ' retire' : ''} ${cls}`;
+  const fs = p.part ? 20 : Math.max(9, Math.min(p.w, p.h) * 0.5);
+  const lab = p.part ? p.partTexte : (p.k === 'x' ? 'x' : '1');
+  let corps;
+  if (p.k === 'x') corps = `<rect class="corps" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="6"/>`;
+  else {
+    const r = p.w * 0.18;
+    corps = `<path class="corps" d="M${p.x + r} ${p.y} H${p.x + p.w - r} L${p.x + p.w} ${p.y + p.h} H${p.x} Z"/>`;
+  }
+  const croix = p.retire ? `<path class="croix" d="M${p.x + 6} ${p.y + 6} L${p.x + p.w - 6} ${p.y + p.h - 6} M${p.x + p.w - 6} ${p.y + 6} L${p.x + 6} ${p.y + p.h - 6}"/>` : '';
+  const ty = p.part ? p.y - 14 : p.y + p.h / 2 + (p.k === 'u' ? 2 : 0);
+  return `<g class="${c}"${st(p)}>${corps}<text class="${p.part ? 'hors' : ''}" x="${p.x + p.w / 2}" y="${ty}" font-size="${fs}">${lab}</text>${croix}</g>`;
+}
+const DEFS = `<defs><pattern id="hachures" width="9" height="9" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+  <line x1="0" y1="0" x2="0" y2="9" stroke="var(--hach)" stroke-width="3"/></pattern></defs>`;
+
+/** Marque les paires (tuile, opposée) d'un membre : elles valent zéro. */
+function marquerPaires(items, cote) {
+  for (const k of ['x', 'u']) {
+    const pos = items.filter((i) => i.k === k && i.s > 0 && !i.part), neg = items.filter((i) => i.k === k && i.s < 0 && !i.part);
+    for (let j = 0; j < Math.min(pos.length, neg.length); j++) { pos[j].paire = `${cote}${k}${j}`; neg[j].paire = `${cote}${k}${j}`; }
+  }
+  return items;
+}
+/** Les deux tuiles d'une paire glissent l'une vers l'autre, puis disparaissent : un « 0 » apparaît. */
+function animerPaires(places) {
+  const groupes = {};
+  for (const p of places) if (p.paire) (groupes[p.paire] ||= []).push(p);
+  let zeros = '';
+  Object.values(groupes).forEach((g) => {
+    if (g.length !== 2) return;
+    const cx = (g[0].x + g[0].w / 2 + g[1].x + g[1].w / 2) / 2, cy = (g[0].y + g[0].h / 2 + g[1].y + g[1].h / 2) / 2;
+    for (const p of g) { p.dx = cx - (p.x + p.w / 2); p.dy = cy - (p.y + p.h / 2); }
+    zeros += `<text class="zero pop" x="${cx}" y="${cy}">0</text>`;
+  });
+  return zeros;
+}
+
+const ZONES_TUILES = { g: { x: 30, y: 40, w: 420, h: 430 }, d: { x: 550, y: 40, w: 420, h: 430 } };
+function scTuiles({ annuler, groupes, faux, entree, final } = {}) {
+  let h = DEFS;
+  for (const c of ['g', 'd']) {
+    const z = ZONES_TUILES[c];
+    h += `<rect class="tapis" x="${z.x - 12}" y="${z.y - 18}" width="${z.w + 24}" height="${z.h + 36}" rx="18"/>`;
+    h += `<text class="etiquette" x="${z.x + z.w / 2}" y="${z.y + z.h + 46}">membre de ${c === 'g' ? 'gauche' : 'droite'}</text>`;
+  }
+  h += `<text class="signe-eq${faux ? ' faux' : ''}${entree && !faux ? ' pulse' : ''}" x="500" y="255">${faux ? '≠' : '='}</text>`;
+  if (groupes) return h + dessinGroupes(groupes, 'tuiles');
+  const xNonEntier = ['g', 'd'].flatMap((c) => S.res.etat[c]).find((t) => t.x && t.c.d !== 1);
+  if (xNonEntier) return DEFS + `<text class="avis" x="500" y="230" style="font-size:44px;font-family:var(--maths)">${membreTexte([{ ...xNonEntier, rouge: false }])}</text>`
+    + `<text class="avis" x="500" y="300" style="font-size:26px">pas de tuile pour un coefficient non entier :</text>`
+    + `<text class="avis" x="500" y="340" style="font-size:26px">l’écriture prend le relais</text>`;
+  const lots = ['g', 'd'].map((c) => [annuler ? marquerPaires(itemsDe(S.res.etat[c]), c) : itemsDe(S.res.etat[c]), ZONES_TUILES[c]]);
+  if (lots.some(([it]) => it.length > 80)) return h + `<text class="avis" x="500" y="500">Nombres trop grands pour être dessinés : l'écriture prend le relais.</text>`;
+  const s = echelleCommune(lots, TAILLES.tuiles);
+  if (s === null) return h + `<text class="avis" x="500" y="500">Trop de tuiles pour les dessiner.</text>`;
+  let zeros = '', n = 0;
+  lots.forEach(([items, zone]) => {
+    const places = ranger(items, zone, s, TAILLES.tuiles);
+    if (annuler) zeros += animerPaires(places);
+    for (const p of places) {
+      let cls = '';
+      if (p.paire && annuler) cls = 'fusion';
+      else if (entree && p.rouge) { cls = 'arrive'; p.delai = 40 * n++; }
+      else if (final) cls = 'doux';
+      h += dessinTuile(p, cls);
+    }
+  });
+  return h + zeros;
+}
+/** Partage de chaque membre en |a| parts égales (étape 2). */
+function dessinGroupes(gr, modele) {
+  const { n, itemsX, itemsK, coteX, zones } = gr;
+  const tailles = TAILLES[modele];
+  const sous = (z) => Array.from({ length: n }, (_, i) => ({ x: z.x + i * z.w / n + 4, y: z.y + 6, w: z.w / n - 8, h: z.h - 12 }));
+  const zx = sous(zones[coteX]), zk = sous(zones[coteX === 'g' ? 'd' : 'g']);
+  const lots = [...zx.map((z) => [itemsX, z]), ...zk.map((z) => [itemsK, z])];
+  const s = echelleCommune(lots, tailles, 1.2);
+  if (s === null) return `<text class="avis" x="500" y="505">${n} parts : trop pour être dessiné, l'écriture prend le relais.</text>`;
+  let h = '';
+  const dessiner = modele === 'tuiles' ? dessinTuile : dessinObjet;
+  lots.forEach(([items, z], i) => {
+    const choisi = i % n === 0, delai = (i % n) * 110;
+    h += `<rect class="cadre-groupe apparait${choisi ? ' choisi' : ''}" style="animation-delay:${delai}ms" x="${z.x - 2}" y="${z.y - 2}" width="${z.w + 4}" height="${z.h + 4}" rx="10"/>`;
+    h += `<g class="${choisi ? '' : 'estompe'}">` + ranger(items, z, s, tailles, modele === 'balance').map((p) => dessiner(p)).join('') + '</g>';
+  });
+  return h;
+}
+
+function geometrieBalance(theta) {
+  const P = { x: 500, y: 120 }, L = 320, r = theta * Math.PI / 180;
+  const fin = (sg) => ({ x: P.x + sg * L * Math.cos(r), y: P.y + sg * L * Math.sin(r) });
+  return { P, L, g: fin(-1), d: fin(1) };
+}
+function scBalance(theta, { marque, groupes, entree, final, trace } = {}) {
+  const G = geometrieBalance(theta);
+  let h = DEFS;
+  h += `<path class="bois" d="M486 ${G.P.y} L452 500 H548 L514 ${G.P.y} Z"/><rect class="bois" x="380" y="496" width="240" height="22" rx="8"/>`;
+  const zones = {};
+  for (const c of ['g', 'd']) {
+    const e = G[c], py = e.y + 300;
+    h += `<line class="fil" x1="${e.x}" y1="${e.y}" x2="${e.x - 165}" y2="${py}"/><line class="fil" x1="${e.x}" y1="${e.y}" x2="${e.x + 165}" y2="${py}"/>`;
+    h += `<path class="plateau" d="M${e.x - 172} ${py} Q${e.x} ${py + 26} ${e.x + 172} ${py}"/>`;
+    zones[c] = { x: e.x - 150, y: e.y + 95, w: 300, h: py - e.y - 97 };
+  }
+  h += `<rect class="bois" x="${-G.L}" y="-9" width="${2 * G.L}" height="18" rx="9" transform="translate(${G.P.x} ${G.P.y}) rotate(${theta})"/>`;
+  h += `<circle cx="${G.P.x}" cy="${G.P.y}" r="13" fill="var(--surface)" stroke="var(--bois)" stroke-width="5"/>`;
+  if (groupes) return h + dessinGroupes({ ...groupes, zones }, 'balance');
+  if (arguments[1] && arguments[1].vide) return h;
+  const lots = ['g', 'd'].map((c) => [objetsPlateau(S.res.etat[c]), zones[c]]);
+  const s = echelleCommune(lots, TAILLES.balance, 1.1);
+  if (s === null) return h + `<text class="avis" x="500" y="530">Trop d'objets pour les dessiner.</text>`;
+  let n = 0;
+  lots.forEach(([items, zone]) => {
+    for (const p of ranger(items, zone, s, TAILLES.balance, true)) {
+      let cls = '';
+      if (marque && marque(p)) cls = 'envol';
+      else if (entree && p.rouge) { cls = 'arrive'; p.delai = 50 * n++; }
+      else if (trace && p.retire) cls = 'trace';
+      else if (final) cls = 'doux';
+      h += dessinObjet(p, cls);
+    }
+  });
+  return h;
+}
+function scImpossible(raison) {
+  const mots = raison.split(' '), lignes = [''];
+  for (const m of mots) { if ((lignes[lignes.length - 1] + ' ' + m).length > 40) lignes.push(m); else lignes[lignes.length - 1] += ' ' + m; }
+  const balance = scBalance(0, { vide: true });
+  return `<g opacity=".25">${balance}</g><line x1="300" y1="80" x2="700" y2="420" stroke="var(--rouge)" stroke-width="14" stroke-linecap="round"/>`
+    + `<line x1="700" y1="80" x2="300" y2="420" stroke="var(--rouge)" stroke-width="14" stroke-linecap="round"/>`
+    + lignes.map((l, i) => `<text class="avis" x="500" y="${470 + i * 32}" style="font-size:26px">${l.trim()}</text>`).join('');
+}
+
+// ------------------------------------------------------------ rendu de la scène
+let animTheta = null;
+/** Bascule du fléau avec un léger rebond (ressort amorti). */
+function rendreScene(opts = {}) {
+  const svg = $('#svg');
+  if (animTheta) { cancelAnimationFrame(animTheta); animTheta = null; }
+  $('#titre-scene').textContent = S.modele === 'balance' ? 'Balance' : 'Tuiles';
+  if (S.modele === 'balance') {
+    const poss = balancePossible();
+    if (!poss.ok) { svg.innerHTML = scImpossible(poss.court); S.scene = 'impossible'; return poss; }
+    const cible = opts.groupes ? 0 : angleCible();
+    const depart = S.theta;
+    const dessiner = (t, premier) => { svg.innerHTML = scBalance(t, premier ? opts : { ...opts, entree: false, final: false, trace: false, sansAnim: true }); };
+    if (Math.abs(cible - depart) > 0.1 && !reduit()) {
+      const t0 = performance.now(), duree = 900;
+      dessiner(depart, true);
+      const pas = (now) => {
+        const u = Math.min(1, (now - t0) / duree);
+        const e = 1 - Math.exp(-6 * u) * Math.cos(9 * u);          // amorti : dépasse un peu, puis se pose
+        S.theta = depart + (cible - depart) * (u >= 1 ? 1 : e);
+        // seul le fléau et les plateaux bougent : on redessine sans relancer les animations des objets
+        svg.innerHTML = scBalance(S.theta, { ...opts, entree: false, final: false, trace: opts.trace });
+        animTheta = u < 1 ? requestAnimationFrame(pas) : null;
+      };
+      animTheta = requestAnimationFrame(pas);
+    } else { S.theta = cible; dessiner(cible, true); }
+    S.scene = 'balance';
+    return poss;
+  }
+  svg.innerHTML = scTuiles({ ...opts, faux: S.res.phase === 'casse' && !S.res.estEquivalente() });
+  S.scene = 'tuiles';
+  return { ok: true };
+}
+
+/* Légendes : quelques mots ou une formule illustrée, lisibles de loin (pas de paragraphe). */
+const G = (k, s) => glyphe(k, s, 30);
+const f = (...morceaux) => `<span class="formule">${morceaux.join('')}</span>`;
+function legende(poss) {
+  const res = S.res, d = res.derniere, bal = S.modele === 'balance';
+  if (bal && !poss.ok) return f('<b class="ko">Balance impossible ici</b>', '<button class="btn primaire" type="button" data-action="tuiles">Passer aux tuiles</button>');
+  if (res.phase === 'casse') return f('<b class="ko">Un seul membre a changé</b>', bal ? '⚖ la balance penche' : '<span class="gros">≠</span>');
+  if (res.phase === 'resolu') {
+    if (res.solution.genre === 'aucune') return f(bal ? '⚖ penche toujours' : '<span class="gros">5 ≠ 1</span>', '<b>pas de solution</b>');
+    if (res.solution.genre === 'toutes') return f(bal ? '⚖ toujours en équilibre' : '<span class="gros">=</span>', '<b>tous les nombres</b>');
+    const v = nb(res.valeurFinale);
+    return f(bal ? G('x', 1) : G('x', 1), '<span class="gros">=</span>', `<b class="gros">${v}</b>`,
+      d.echange ? `<span class="pt">( ${v} = x ⟺ x = ${v} )</span>` : '');
+  }
+  switch (d.type) {
+    case 'ajout': {
+      const t = d.terme, neg = t.c.n < 0, n = Math.abs(t.c.n / t.c.d);
+      const nTxt = M.decimalFini(M.fr(Math.abs(t.c.n), t.c.d)) ?? `${Math.abs(t.c.n)}/${t.c.d}`;
+      const g = G(t.x ? 'x' : 'u', bal ? 1 : (neg ? -1 : 1));
+      if (bal) return f(`<b class="rg">${neg ? '−' : '+'} ${nTxt}</b>`, g, '<span class="pt">de chaque côté</span>', '⚖ =');
+      return f(`<b class="rg">${n > 1 ? nTxt + ' ×' : ''}</b>`, g, '<span class="pt">dans chaque membre</span>');
+    }
+    case 'reduction':
+      return bal ? f('<span class="pt">on retire ce qui est barré</span>')
+        : f(G('x', 1), '+', G('x', -1), '<span class="gros">= 0</span>', '<span class="sep"></span>', G('u', 1), '+', G('u', -1), '<span class="gros">= 0</span>');
+    case 'division': return f(`<b class="gros">${nb(d.b)} ÷ ${nbP(d.a)} = ?</b>`);
+    default:
+      if (!bal) return '';
+      if (res.solution.genre === 'aucune') return f('⚖ penche', '<span class="pt">quelle que soit la boîte</span>');
+      if (res.solution.genre === 'toutes') return f('⚖ =', '<span class="pt">quelle que soit la boîte</span>');
+      return f(Math.abs(angleCible()) < 1e-9 ? '<b>⚖ équilibre</b>' : '<b class="ko">⚖ penche</b>');
+  }
+}
+function glyphe(k, s, taille = 22) {
+  const bal = S.modele === 'balance';
+  const inner = bal
+    ? dessinObjet({ k, x: k === 'x' ? 2 : 3, y: k === 'x' ? 2 : 4, w: k === 'x' ? 18 : 16, h: k === 'x' ? 18 : 15 })
+    : dessinTuile({ k, s, x: k === 'x' ? 6 : 3, y: k === 'x' ? 0 : 3, w: k === 'x' ? 10 : 16, h: k === 'x' ? 22 : 16 });
+  return `<svg viewBox="0 0 22 22" width="${taille}" height="${taille}" aria-hidden="true">${DEFS}${inner}</svg>`;
+}
+function cles() {
+  return;   // les tuiles et les objets portent déjà leur nom : pas de clé à lire
+  $('#cles').innerHTML = S.modele === 'balance'
+    ? `<span>${glyphe('x', 1)} boîte de masse x</span><span>${glyphe('u', 1)} poids de masse 1</span>`
+    : `<span>${glyphe('x', 1)} x</span><span>${glyphe('u', 1)} 1</span><span>${glyphe('x', -1)} −x</span><span>${glyphe('u', -1)} −1</span><span>une tuile + son opposée = 0</span>`;
+}
+function rendreLegende(poss, texte) {
+  const l = $('#legende');
+  l.innerHTML = texte ?? legende(poss);
+  l.classList.remove('flash'); void l.offsetWidth; l.classList.add('flash');
+  $('#svg').setAttribute('aria-label', `${membreTexte(S.res.etat.g)} = ${membreTexte(S.res.etat.d)}`);
+  const puce = $('#puce-etat'), res = S.res;
+  if (S.modele === 'balance' && S.scene === 'impossible') puce.textContent = 'hors de portée';
+  else if (res.phase === 'casse') puce.textContent = 'égalité rompue';
+  else if (S.modele === 'balance') puce.textContent = Math.abs(angleCible()) < 1e-9 ? 'en équilibre' : 'penche';
+  else puce.textContent = res.phase === 'resolu' ? 'résolu' : 'même équation';
+}
+
+// ------------------------------------------------------------ rédaction
+function rendreCahier() {
+  const lignes = S.res.lignes;
+  $('#lignes').innerHTML = lignes.map((l, i) => {
+    const cls = [l.genre, l.couleur || '', l.casse ? 'casse' : '', i >= S.nbLignes ? 'nouvelle' : ''].join(' ');
+    const badge = l.badge ? `<span class="badge">${l.badge}</span>` : '<span></span>';
+    return `<li class="${cls}">${badge}<span class="m">${htmlJetons(l.jetons)}</span></li>`;
+  }).join('');
+  S.nbLignes = lignes.length;
+  $('#eq-actuelle').innerHTML = htmlJetons(lignes[0].jetons);
+  const puce = $('#puce-cote');
+  puce.hidden = !S.coteChoisi;
+  puce.textContent = `x ${nomCote(S.coteX)}`;
+}
+
+// ------------------------------------------------------------ dock : seulement l'action utile maintenant
+/** Conseil « côté des x » : le plus grand coefficient (comparaison écrite s'il y a un négatif). */
+function conseilCote() {
+  const a = M.somme(S.res.depart.g).a, c = M.somme(S.res.depart.d).a;
+  if (M.egal(a, c)) return 'Autant de x des deux côtés : au choix.';
+  const cons = M.coteConseille(S.res.depart);
+  const [grand, petit] = cons === 'g' ? [a, c] : [c, a];
+  const comp = (a.n < 0 || c.n < 0) ? ` (${nb(grand)} > ${nb(petit)})` : '';
+  return `Conseillé : le plus de x${comp}.`;
+}
+const TUILES_CHOIX = [{ x: true, s: 1 }, { x: true, s: -1 }, { x: false, s: 1 }, { x: false, s: -1 }];
+function libelleTuile(t, n = 1) {
+  if (S.modele === 'balance') {
+    const quoi = t.x ? (n > 1 ? 'boîtes' : 'boîte') : 'poids';
+    return `${t.s > 0 ? 'ajouter' : 'enlever'} ${n > 1 ? n + ' ' : 'un' + (t.x ? 'e ' : ' ')}${quoi}`;
+  }
+  return t.s > 0 ? (t.x ? 'tuile x' : 'tuile 1') : (t.x ? 'tuile −x' : 'tuile −1');
+}
+function termeChoisi() { return M.terme(M.fr(S.tuile.s * S.quantite), S.tuile.x); }
+function rendreChoixTuiles() {
+  $('#choix-tuiles').innerHTML = TUILES_CHOIX.map((t, i) => {
+    const on = t.x === S.tuile.x && t.s === S.tuile.s;
+    return `<button class="tuile-choix" type="button" data-i="${i}" aria-pressed="${on}">${glyphe(t.x ? 'x' : 'u', t.s, 44)}<span>${t.s > 0 ? '+' : '−'} ${libelleTuile(t)}</span></button>`;
+  }).join('');
+  $('#quantite').textContent = S.quantite;
+  $('#apercu').innerHTML = htmlMembre([termeChoisi()]);
+  $('#ajouter-txt').textContent = S.modele === 'balance'
+    ? `${libelleTuile(S.tuile, S.quantite).replace(/^./, (c) => c.toUpperCase())} de chaque côté`
+    : 'Ajouter aux deux membres';
+}
+const ORDRE = { cote: 0, op: 1, reduire: 2, ecrire: 2, div: 3, ecrireval: 3, fin: 4, casse: 1 };
+function rendreDock() {
+  const res = S.res, ph = res.phase, p = S.palier, ecrit = p >= 2;
+  let panneau, titre, sous = '';
+  const iso = ph === 'reduit' ? res.formeIsolee() : null;
+  if (ph === 'resolu') {
+    panneau = 'fin'; titre = 'Bravo !';
+    $('#bilan').textContent = p === 1 ? 'Recopie la rédaction.'
+      : `${S.erreurs} erreur${S.erreurs > 1 ? 's' : ''} · ${S.signes} signe${S.signes > 1 ? 's' : ''} · ${S.aides} aide${S.aides > 1 ? 's' : ''}`;
+  } else if (ph === 'casse') {
+    panneau = 'casse'; titre = 'Un seul membre a changé';
+    $('#casse-texte').textContent = 'Ce n’est plus la même équation.';
+  } else if (ph === 'a_reduire') {
+    panneau = ecrit ? 'ecrire' : 'reduire'; titre = ecrit ? 'Écris la ligne suivante' : 'Simplifie';
+  } else if (ph === 'a_conclure' && res.attendValeur()) {
+    panneau = 'ecrireval'; titre = 'Calcule x';
+  } else if (!S.coteChoisi) {
+    panneau = 'cote'; titre = 'Côté des x ?';
+  } else if (iso && !S.voirOp) {
+    panneau = 'div'; titre = 'Divise';
+  } else {
+    panneau = 'op'; titre = 'Même chose des deux côtés';
+  }
+  const vrai = { ecrireval: 'ecrire' }[panneau] || panneau;
+  for (const id of ['cote', 'op', 'div', 'reduire', 'ecrire', 'casse', 'fin']) $(`#p-${id}`).hidden = id !== vrai;
+  $('#dock-titre').textContent = titre;
+  $('#dock-sous').textContent = sous;
+  // barre de progression
+  const k = ORDRE[panneau] ?? 0;
+  $$('#etapes i').forEach((e, i) => { e.className = i < k ? 'fait' : (i === k ? 'encours' : ''); if (ph === 'resolu') e.className = 'fait'; });
+  // contenu des panneaux
+  if (vrai === 'cote') {
+    $('#cote-g').innerHTML = htmlMembre(res.depart.g);
+    $('#cote-d').innerHTML = htmlMembre(res.depart.d);
+    const a = M.somme(res.depart.g).a, c = M.somme(res.depart.d).a, cons = M.coteConseille(res.depart);
+    $$('.carte-cote').forEach((b) => {
+      b.querySelector('.badge-conseil')?.remove();
+      if (!M.egal(a, c) && b.dataset.v === cons) b.insertAdjacentHTML('afterbegin', '<span class="badge-conseil">conseillé</span>');
+    });
+    $('#conseil-cote').textContent = conseilCote();
+  }
+  if (vrai === 'op') { rendreChoixTuiles(); $('#explo').hidden = !S.explorer; }
+  if (vrai === 'div') $('#forme-isolee').innerHTML = htmlMembre(res.etat.g) + ' <span>=</span> ' + htmlMembre(res.etat.d);
+  // boutons auxiliaires
+  $('#indice').hidden = !ecrit;
+  $('#indice').disabled = S.occupe || ph === 'resolu' || ph === 'casse';
+  $('#annuler').disabled = S.occupe || !res.pile.length;
+  $('#recommencer').disabled = S.occupe;
+  $('#auto').hidden = ecrit || ph === 'resolu' || ph === 'casse' || vrai === 'reduire';
+  $('#suivant').disabled = S.occupe;
+  $$('#dock button, #dock input').forEach((b) => { if (!b.closest('.dock-aux') && b.id !== 'suivant') b.disabled = S.occupe; });
+  // saisie dans la rédaction
+  const saisieReduite = ecrit && ph === 'a_reduire', saisieValeur = ecrit && res.attendValeur();
+  $('#saisie').classList.toggle('visible', saisieReduite || saisieValeur);
+  if (saisieReduite) {
+    $('#consigne-saisie').textContent = 'Ta ligne (membres réduits) :';
+    $('#champ').placeholder = 'par exemple −2x − 7 = 2';
+    $('#montrer').textContent = 'Montrer';
+  } else if (saisieValeur) {
+    $('#consigne-saisie').textContent = 'x = ?';
+    $('#champ').placeholder = 'x = …';
+    $('#montrer').textContent = 'Montrer';
+  }
+  $('#scene').classList.toggle('cachee', p === 3 && !S.imageVue && ph !== 'resolu');
+}
+function rendre(opts) {
+  rendreCahier();
+  const poss = rendreScene(opts || {});
+  rendreLegende(poss);
+  cles();
+  rendreDock();
+}
+
+// ------------------------------------------------------------ messages (bandeaux)
+function toast(txt, genre = 'info', duree) {
+  const zone = $('#toasts');
+  if (genre !== 'indice') zone.querySelectorAll('.toast').forEach((t) => t.remove());
+  const t = document.createElement('div');
+  t.className = `toast ${genre}`;
+  t.setAttribute('role', genre === 'erreur' ? 'alert' : 'status');
+  const ic = { erreur: '#i-fermer', succes: '#i-ok', indice: '#i-indice', info: '#i-indice' }[genre];
+  t.innerHTML = `<svg class="ic"><use href="${ic}"/></svg><span></span><button type="button" aria-label="Fermer">×</button>`;
+  t.querySelector('span').textContent = txt;
+  t.querySelector('button').addEventListener('click', () => t.remove());
+  zone.appendChild(t);
+  const ms = duree ?? (genre === 'erreur' ? 8000 : genre === 'indice' ? 9000 : 4500);
+  setTimeout(() => { t.classList.add('part'); setTimeout(() => t.remove(), 260); }, ms);
+}
+function secouer(el) { el.classList.remove('secoue'); void el.offsetWidth; el.classList.add('secoue'); }
+
+// ------------------------------------------------------------ actions
+function choisirModeleAuto() {
+  S.theta = 0;
+  S.modele = 'balance';
+  if (!balancePossible().ok) S.modele = 'tuiles';
+  majSegment('#modele', S.modele);
+}
+function nouvelle(eq) {
+  S.res = new M.Resolution(eq, { divisionDetaillee: S.detail });
+  S.coteX = M.coteConseille(S.res.depart);
+  S.coteChoisi = false;
+  S.aides = 0; S.erreurs = 0; S.signes = 0; S.indice = 0; S.imageVue = false; S.voirOp = false; S.nbLignes = 0;
+  S.tuile = { x: true, s: -1 }; S.quantite = 1;
+  choisirModeleAuto();
+  S.theta = angleCible();
+  rendre({ final: true });
+}
+function tirerNouvelle() {
+  const { eq } = M.equationAleatoire(S.niveau);
+  nouvelle(eq);
+  const a = M.somme(S.res.depart.g).a, c = M.somme(S.res.depart.d).a;
+  if ((S.niveau === 3 || S.niveau === 6) && S.palier >= 2 && !M.egal(a, c) && Math.random() < 1 / 3) {
+    S.coteX = M.coteConseille(S.res.depart) === 'g' ? 'd' : 'g';
+    S.coteChoisi = true;
+    rendre();
+    toast(`Défi : garde les x ${nomCote(S.coteX)}.`);
+  }
+}
+function avantAction() { S.indice = 0; S.imageVue = false; S.voirOp = false; }
+function choisirCote(c) {
+  S.coteX = c; S.coteChoisi = true;
+  const cons = M.coteConseille(S.res.depart);
+  const egaux = M.egal(M.somme(S.res.depart.g).a, M.somme(S.res.depart.d).a);
+  // proposer d'emblée la bonne tuile à retirer, sans la choisir à la place de l'élève : on garde « −x »
+  rendre();
+  if (!egaux && c !== cons) toast('Possible : tu obtiendras un coefficient négatif.');
+}
+
+async function faireReduire({ aide = false } = {}) {
+  if (S.res.phase !== 'a_reduire' || S.occupe) return;
+  S.occupe = true; rendreDock();
+  const visible = !(S.palier === 3 && !S.imageVue) && S.scene !== 'impossible';
+  if (visible && !reduit()) {
+    if (S.modele === 'tuiles') $('#svg').innerHTML = scTuiles({ annuler: true });
+    else $('#svg').innerHTML = scBalance(S.theta, { marque: (p) => p.retire });
+    rendreLegende(null, S.modele === 'tuiles' ? f(G('x', 1), '+', G('x', -1), '<span class="gros">= 0</span>') : f('<span class="pt">on retire ce qui est barré</span>'));
+    await attendre(1050);
+  }
+  S.res.reduire();
+  if (aide) S.aides++;
+  S.occupe = false;
+  if (S.res.phase === 'a_conclure' && !S.res.attendValeur()) S.res.conclure();
+  rendre({ final: true });
+  apresEtape();
+}
+async function faireDiviser(k) {
+  const res = S.res;
+  const iso = res.formeIsolee();
+  res.diviser(k);   // lève une erreur lisible si ce n'est pas le bon nombre
+  avantAction();
+  S.occupe = true;
+  rendreCahier(); rendreDock();
+  const a = iso.a, b = iso.k, n = Math.abs(a.n);
+  const visible = !(S.palier === 3 && !S.imageVue);
+  const possible = a.d === 1 && n >= 2 && n <= 8 && b.d === 1 && (S.modele === 'tuiles' || S.scene !== 'impossible');
+  if (visible && possible) {
+    const part = M.divise(b, M.fr(n));
+    const groupes = {
+      n, coteX: iso.cote,
+      itemsX: [{ k: 'x', s: Math.sign(a.n), rouge: false, terme: 0 }],
+      itemsK: itemsDe(M.estNul(part) ? [] : [M.terme(part, false)]),
+      zones: ZONES_TUILES,
+    };
+    if (S.modele === 'tuiles') $('#svg').innerHTML = scTuiles({ groupes });
+    else $('#svg').innerHTML = scBalance(0, { groupes });
+    const gx = S.modele === 'balance' ? G('x', 1) : G('x', Math.sign(a.n));
+    const txt = f(`<b class="rg">÷ ${nbP(a)}</b>`, `<span class="pt">${n} parts égales</span>`, '<span class="sep"></span>',
+      gx, '<span class="gros">=</span>', `<b class="gros">${nb(part)}</b>`,
+      a.n < 0 ? `<span class="pt">donc</span> <span class="gros">x = ${nb(M.oppose(part))}</span>` : '');
+    rendreLegende(null, txt);
+    await attendre(S.palier === 1 ? 2600 : 1800);
+  } else if (visible) {
+    rendreLegende(null, f(`<b class="rg">÷ ${nbP(a)}</b>`, `<span class="pt">${a.d !== 1 ? 'pas de partage dessinable' : n + ' parts : trop pour dessiner'}</span>`));
+    await attendre(1200);
+  }
+  S.occupe = false;
+  if (S.palier === 1 || !res.attendValeur()) res.conclure();
+  rendre({ final: true });
+  apresEtape();
+}
+function apresEtape() {
+  const res = S.res;
+  if (res.phase === 'resolu') return;
+  if (S.palier >= 2 && (res.phase === 'a_reduire' || res.attendValeur())) { $('#champ').value = ''; $('#champ').focus({ preventScroll: true }); }
+}
+function ajouter(t, cote = 'deux') {
+  const attendu = cote === 'deux' && S.coteChoisi ? M.etapeSuivante(S.res, S.coteX) : null;
+  avantAction();
+  S.res.ajouter(t, cote);
+  rendre({ entree: true, trace: true });
+  if (attendu && attendu.type === 'ajout' && attendu.terme.x === t.x && M.egal(t.c, M.oppose(attendu.terme.c))) {
+    // l'erreur « passer de l'autre côté » sans changer le signe : l'équation reste juste, mais on s'éloigne du but
+    const ou = attendu.raison === 'x_autre_cote' ? (S.coteX === 'g' ? 'd' : 'g') : S.coteX;
+    const sm = M.somme(S.res.attenduReduit()[ou]), reste = t.x ? sm.a : sm.b;
+    const tx = (c) => membreTexte([M.terme(c, t.x)]);
+    S.signes++;
+    toast(`Signe ! Il y a maintenant ${tx(reste)} ${nomCote(ou)}. Pour enlever ${tx(t.c)}, ajoute ${tx(attendu.terme.c)}.`, 'erreur');
+  }
+  apresEtape();
+}
+async function etapeSuivante() {
+  if (S.occupe) return;
+  if (!S.coteChoisi && S.res.phase === 'reduit') { choisirCote(S.coteX); return; }
+  const a = M.etapeSuivante(S.res, S.coteX);
+  if (!a) { toast('Plus d’étape à proposer.'); return; }
+  if (a.type === 'ajout') return ajouter(a.terme);
+  if (a.type === 'reduire') return faireReduire();
+  if (a.type === 'diviser') return faireDiviser(a.k);
+  if (a.type === 'conclure') { S.res.conclure(); rendre({ final: true }); apresEtape(); }
+}
+function texteIndice(niveau) {
+  const res = S.res;
+  if (!S.coteChoisi && res.phase === 'reduit') return 'Choisis le côté des x. ' + conseilCote();
+  const a = M.etapeSuivante(res, S.coteX);
+  if (!a) return '';
+  switch (a.type) {
+    case 'ajout': {
+      const t = membreTexte([{ ...a.terme, rouge: false }]), oppose = membreTexte([{ ...a.terme, c: M.oppose(a.terme.c), rouge: false }]);
+      return niveau === 1 ? `Comment faire disparaître ${oppose} ?` : `Ajoute ${t} aux deux membres.`;
+    }
+    case 'reduire': {
+      const att = res.attenduReduit();
+      return niveau === 1 ? (S.modele === 'balance' ? 'Retire ce qui est barré.' : 'Une tuile + son opposée = 0.') : `${membreTexte(att.g)} = ${membreTexte(att.d)}`;
+    }
+    case 'diviser': {
+      const iso = res.formeIsolee();
+      return niveau === 1 ? `${membreTexte(res.etat[iso.cote])} = ${nb(iso.a)} × x` : `Divise par ${nb(iso.a)}.`;
+    }
+    case 'conclure': {
+      const d = res.derniere;
+      return niveau === 1 ? `${nb(d.b)} ÷ ${nbP(d.a)} = ?` : `x = ${nb(res.valeurFinale)}`;
+    }
+  }
+  return '';
+}
+
+// ------------------------------------------------------------ branchements
+function majSegment(sel, v) { $$(`${sel} button`).forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); }
+function prudent(fn) {
+  return async (ev) => {
+    if (ev && ev.preventDefault) ev.preventDefault();
+    try { await fn(ev); } catch (e) {
+      S.occupe = false;
+      toast(e.message.charAt(0).toUpperCase() + e.message.slice(1) + '.', 'erreur');
+      rendreDock();
+    }
+  };
+}
+const selNiveau = $('#niveau');
+selNiveau.innerHTML = M.NIVEAUX.map((n) => `<option value="${n.id}" title="${n.detail}">${n.id} · ${n.nom}</option>`).join('');
+selNiveau.addEventListener('change', () => { S.niveau = Number(selNiveau.value); tirerNouvelle(); });
+$('#nouvelle').addEventListener('click', tirerNouvelle);
+$('#nouvelle-fin').addEventListener('click', tirerNouvelle);
+// l'équation affichée en haut : un clic pour en taper une autre
+$('#eq-actuelle').addEventListener('click', () => {
+  $('#eq-actuelle').hidden = true; $('#form-eq').classList.add('ouvert');
+  $('#mon-eq').value = membreTexte(S.res.depart.g) + ' = ' + membreTexte(S.res.depart.d);
+  $('#mon-eq').focus(); $('#mon-eq').select();
+});
+function fermerSaisieEq() { $('#form-eq').classList.remove('ouvert'); $('#eq-actuelle').hidden = false; }
+$('#mon-eq').addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerSaisieEq(); });
+$('#mon-eq').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.closest('#form-eq') == null) fermerSaisieEq(); }, 150));
+$('#form-eq').addEventListener('submit', prudent(() => {
+  const t = $('#mon-eq').value.trim();
+  if (!t) throw new Error('tape une équation, par exemple 3x − 7 = 5x + 2');
+  const eq = M.lireEquation(t);
+  nouvelle(eq);
+  fermerSaisieEq();
+}));
+$$('#palier button').forEach((b) => b.addEventListener('click', () => {
+  S.palier = Number(b.dataset.v); majSegment('#palier', S.palier);
+  S.imageVue = false;
+  rendre();
+
+}));
+$$('#modele button').forEach((b) => b.addEventListener('click', () => {
+  S.modele = b.dataset.v; majSegment('#modele', S.modele); S.theta = 0; rendre({ final: true });
+}));
+$('#legende').addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="tuiles"]')) { S.modele = 'tuiles'; majSegment('#modele', 'tuiles'); rendre({ final: true }); }
+});
+$('#projection').addEventListener('click', () => {
+  const on = document.body.classList.toggle('projection');
+  $('#projection').setAttribute('aria-pressed', String(on));
+  try { if (on && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); else if (!on && document.fullscreenElement) document.exitFullscreen(); } catch (e) { /* plein écran refusé */ }
+});
+// réglages
+const panneau = $('#panneau');
+$('#btn-reglages').addEventListener('click', (e) => {
+  e.stopPropagation();
+  const ouvert = panneau.classList.toggle('ouvert');
+  $('#btn-reglages').setAttribute('aria-expanded', String(ouvert));
+});
+document.addEventListener('click', (e) => {
+  if (panneau.classList.contains('ouvert') && !panneau.contains(e.target) && e.target !== $('#btn-reglages')) {
+    panneau.classList.remove('ouvert'); $('#btn-reglages').setAttribute('aria-expanded', 'false');
+  }
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { panneau.classList.remove('ouvert'); $('#btn-reglages').setAttribute('aria-expanded', 'false'); } });
+const lire = (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v === '1'; } catch (e) { return d; } };
+const ecrire = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch (e) { /* stockage indisponible */ } };
+S.detail = lire('equations.detail', false); S.explorer = lire('equations.explorer', false); S.animations = lire('equations.animations', true);
+$('#detail').checked = S.detail; $('#explorer').checked = S.explorer; $('#animations').checked = S.animations;
+$('#detail').addEventListener('change', () => { S.detail = $('#detail').checked; if (S.res) S.res.divisionDetaillee = S.detail; ecrire('equations.detail', S.detail); });
+$('#explorer').addEventListener('change', () => { S.explorer = $('#explorer').checked; ecrire('equations.explorer', S.explorer); rendreDock(); });
+$('#animations').addEventListener('change', () => { S.animations = $('#animations').checked; ecrire('equations.animations', S.animations); });
+// dock
+$$('.carte-cote').forEach((b) => b.addEventListener('click', () => choisirCote(b.dataset.v)));
+$('#choix-tuiles').addEventListener('click', (e) => {
+  const b = e.target.closest('.tuile-choix'); if (!b) return;
+  S.tuile = TUILES_CHOIX[Number(b.dataset.i)]; rendreChoixTuiles();
+});
+$('#moins').addEventListener('click', () => { S.quantite = Math.max(1, S.quantite - 1); rendreChoixTuiles(); });
+$('#plus').addEventListener('click', () => { S.quantite = Math.min(20, S.quantite + 1); rendreChoixTuiles(); });
+$('#ajouter').addEventListener('click', prudent(() => ajouter(termeChoisi())));
+function lireTerme() {
+  const ts = M.lireMembre($('#terme').value.trim());
+  if (ts.length !== 1) throw new Error('écris un seul terme, par exemple −5x ou 7');
+  return ts[0];
+}
+$('#f-terme').addEventListener('submit', prudent(() => {
+  if (!$('#terme').value.trim()) { secouer($('#terme')); throw new Error('écris le terme à ajouter, par exemple −5x ou 7'); }
+  const t = lireTerme(); $('#terme').value = ''; ajouter(t);
+}));
+const termeExplo = () => ($('#terme').value.trim() ? lireTerme() : termeChoisi());
+$('#seul-g').addEventListener('click', prudent(() => ajouter(termeExplo(), 'g')));
+$('#seul-d').addEventListener('click', prudent(() => ajouter(termeExplo(), 'd')));
+$('#f-div').addEventListener('submit', prudent(async () => {
+  const t = $('#diviseur').value.trim();
+  if (!t) { secouer($('#diviseur')); throw new Error('écris le nombre par lequel diviser'); }
+  const v = M.lireValeur(t).f;
+  try { await faireDiviser(v); $('#diviseur').value = ''; } catch (e) { secouer($('#diviseur')); throw e; }
+}));
+$('#autre-op').addEventListener('click', () => { S.voirOp = true; rendreDock(); });
+$('#suivant').addEventListener('click', prudent(etapeSuivante));
+$('#reduire').addEventListener('click', prudent(() => faireReduire()));
+$('#indice').addEventListener('click', () => {
+  S.indice = Math.min(2, S.indice + 1); S.aides++;
+  toast(texteIndice(S.indice), 'indice');
+});
+const annuler = () => { if (S.occupe) return; if (S.res.annuler()) { S.imageVue = false; S.nbLignes = S.res.lignes.length; rendre({ final: true });  } };
+$('#annuler').addEventListener('click', annuler);
+$('#annuler-casse').addEventListener('click', annuler);
+const recommencer = () => { if (!S.occupe) { const c = S.coteChoisi, x = S.coteX; nouvelle(S.res.depart); } };
+$('#recommencer').addEventListener('click', recommencer);
+$('#recommencer-fin').addEventListener('click', recommencer);
+$('#voir-image').addEventListener('click', () => { S.imageVue = true; S.aides++; rendre({ final: true }); });
+$('#montrer').addEventListener('click', prudent(async () => {
+  if (S.res.phase === 'a_reduire') await faireReduire({ aide: true });
+  else if (S.res.attendValeur()) { S.aides++; S.res.conclure(); rendre({ final: true }); apresEtape(); }
+}));
+$('#saisie').addEventListener('submit', prudent(async () => {
+  const champ = $('#champ'), t = champ.value.trim();
+  if (!t) { secouer(champ); return; }
+  const res = S.res;
+  if (res.phase === 'a_reduire') {
+    const v = M.verifierReduite(t, res);
+    if (!v.ok) { if (!v.juste) S.erreurs++; secouer(champ); toast(v.message, 'erreur'); return; }
+    toast('Juste !', 'succes', 1500);
+    await faireReduire();
+  } else if (res.attendValeur()) {
+    const v = M.verifierValeur(t, res);
+    if (!v.ok) { if (!v.juste) S.erreurs++; secouer(champ); toast(v.message, 'erreur'); return; }
+    res.conclure(); rendre({ final: true }); apresEtape();
+  }
+}));
+$('#touches').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const c = $('#champ'), t = b.dataset.t, i = c.selectionStart ?? c.value.length;
+  c.value = c.value.slice(0, i) + t + c.value.slice(c.selectionEnd ?? i);
+  c.focus(); c.setSelectionRange(i + t.length, i + t.length);
+});
+
+// Démarrage : une équation en équilibre sur la balance.
+nouvelle(M.lireEquation('4x + 3 = 2x + 11'));
+</script>
+</body>
+</html>
