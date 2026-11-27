@@ -176,6 +176,22 @@ body.projection .formule .gros { font-size: 2rem; }
   text-transform: uppercase; padding: 3px 10px; border-radius: 99px; background: var(--primaire); color: var(--sur-primaire); }
 .note { color: var(--doux); font-size: .88rem; margin: 10px 2px 0; }
 
+.pave { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+.pave button { border: 1.5px solid var(--bordure); background: var(--surface-2); border-radius: 14px; min-height: 64px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center; gap: 8px; font-family: var(--maths); font-size: 1.5rem;
+  transition: border-color .2s, transform .1s, background .2s; }
+.pave button:hover { border-color: var(--primaire); }
+.pave button:active { transform: scale(.94); background: var(--primaire-doux); }
+.pave button svg { width: 36px; height: 36px; }
+@media (max-width: 520px) { .pave { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.apercu.vide { color: var(--doux); font-size: 1rem; font-family: system-ui, sans-serif; }
+.apercu.bump { animation: pulse-txt .25s ease-out; }
+@keyframes pulse-txt { 50% { transform: scale(1.2); } }
+.apercu { display: inline-block; min-width: 4ch; }
+.verdict { font-weight: 700; font-size: .95rem; padding: 6px 12px; border-radius: 99px; }
+.verdict.ok { background: var(--succes-doux); color: var(--succes); }
+.verdict.ko { background: var(--surface-2); color: var(--doux); }
+.etiquette.cote { fill: var(--primaire); font-weight: 800; }
 .choix-tuiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
 @media (max-width: 520px) { .choix-tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .tuile-choix { border: 1.5px solid var(--bordure); background: var(--surface-2); border-radius: 14px; padding: 10px 6px 8px; cursor: pointer;
@@ -264,6 +280,8 @@ body.projection .formule .gros { font-size: 2rem; }
 .tuile text.hors, .objet text.hors { fill: var(--encre); font-style: normal; }
 .objet.retire .corps { stroke: var(--rouge); stroke-width: 4; stroke-dasharray: 7 4; }
 .objet.retire .croix { stroke: var(--rouge); stroke-width: 4; stroke-linecap: round; }
+.fantome { opacity: .4; }
+.objet.retire.fantome { opacity: .55; }
 .tapis { fill: var(--tapis); stroke: var(--bordure); stroke-width: 2; }
 .etiquette { fill: var(--doux); font: 600 19px system-ui, sans-serif; text-anchor: middle; }
 .signe-eq { font: 400 76px "Times New Roman", serif; fill: var(--encre); text-anchor: middle; dominant-baseline: central; transform-box: fill-box; transform-origin: center; }
@@ -410,18 +428,16 @@ body.projection .cles, body.projection .marque div { display: none; }
     </div>
 
     <div class="panneau-action" id="p-op" hidden>
-      <div class="choix-tuiles" id="choix-tuiles"></div>
+      <div class="pave" id="pave"></div>
       <div class="composer">
-        <div class="stepper" aria-label="Combien ?">
-          <button type="button" id="moins" aria-label="Un de moins">−</button><output id="quantite">1</output><button type="button" id="plus" aria-label="Un de plus">+</button>
-        </div>
         <span class="apercu" id="apercu" aria-live="polite"></span>
+        <button class="rond" type="button" id="effacer" aria-label="Effacer" title="Effacer"><svg class="ic"><use href="#i-fermer"/></svg></button>
         <button class="btn primaire grand" type="button" id="ajouter"><svg class="ic"><use href="#i-ok"/></svg><span id="ajouter-txt">Ajouter aux deux membres</span></button>
+        <button class="lien" type="button" id="ouvrir-terme">✎ taper</button>
       </div>
-      <form class="ou-taper" id="f-terme" autocomplete="off">
-        ou tape :
-        <input class="champ petit" id="terme" type="text" placeholder="−5x ou 7" aria-label="Terme à ajouter">
-        <button class="btn" type="submit">Ajouter</button>
+      <form class="ou-taper" id="f-terme" autocomplete="off" hidden>
+        <input class="champ petit" id="terme" type="text" placeholder="−5x ou 0,5" aria-label="Terme à ajouter">
+        <button class="btn" type="submit">Ajouter aux deux membres</button>
       </form>
       <div class="ligne-actions" id="explo" hidden style="margin-top:10px">
         <button class="btn fantome" type="button" id="seul-g">Seulement à gauche</button>
@@ -430,12 +446,17 @@ body.projection .cles, body.projection .marque div { display: none; }
     </div>
 
     <div class="panneau-action" id="p-div" hidden>
-      <form class="ligne-actions" id="f-div" autocomplete="off">
+      <div class="composer" style="margin-top:0">
         <span class="forme-isolee" id="forme-isolee"></span>
         <span class="gros-signe">÷</span>
-        <input class="champ petit" id="diviseur" type="text" placeholder="?" aria-label="Diviseur">
-        <button class="btn primaire grand" type="submit">Diviser</button>
-      </form>
+        <span id="div-choix" class="ligne-actions"></span>
+        <div class="stepper" aria-label="Diviseur" id="div-stepper">
+          <button type="button" id="div-moins" aria-label="Diminuer">−</button><output id="div-n">2</output><button type="button" id="div-plus" aria-label="Augmenter">+</button>
+        </div>
+        <button class="btn" type="button" id="div-signe" title="Changer le signe">±</button>
+        <span class="verdict" id="div-verdict"></span>
+        <button class="btn primaire grand" type="button" id="diviser"><svg class="ic"><use href="#i-ok"/></svg>Diviser les deux membres</button>
+      </div>
       <button class="lien" type="button" id="autre-op">+ autre opération</button>
     </div>
 
@@ -495,7 +516,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, reduit() ? 0 : ms));
 const S = {
   res: null, detail: false, explorer: false, animations: true, coteX: 'g', coteChoisi: false, palier: 1, modele: 'balance', niveau: 1,
   aides: 0, erreurs: 0, signes: 0, occupe: false, theta: 0, indice: 0, imageVue: false, scene: null,
-  tuile: { x: true, s: -1 }, quantite: 1, nbLignes: 0, voirOp: false,
+  attente: null, diviseur: M.fr(2), nbLignes: 0, voirOp: false,
 };
 
 // ------------------------------------------------------------ outils d'écriture
@@ -527,9 +548,9 @@ function itemsDe(termes) {
   const items = [];
   termes.forEach((t, i) => {
     const abs = M.fr(Math.abs(t.c.n), t.c.d), n = Math.floor(abs.n / abs.d), s = t.c.n < 0 ? -1 : 1;
-    for (let j = 0; j < n; j++) items.push({ k: t.x ? 'x' : 'u', s, rouge: !!t.rouge, terme: i });
+    for (let j = 0; j < n; j++) items.push({ k: t.x ? 'x' : 'u', s, rouge: !!t.rouge, terme: i, fantome: !!t.fantome });
     const reste = M.moins(abs, M.fr(n));
-    if (!M.estNul(reste)) items.push({ k: t.x ? 'x' : 'u', s, rouge: !!t.rouge, terme: i, part: reste.n / reste.d, partTexte: morceauTexte(reste) });
+    if (!M.estNul(reste)) items.push({ k: t.x ? 'x' : 'u', s, rouge: !!t.rouge, terme: i, part: reste.n / reste.d, partTexte: morceauTexte(reste), fantome: !!t.fantome });
   });
   return items;
 }
@@ -610,7 +631,8 @@ function objetsPlateau(termes) {
     const poses = itemsDe(ts.filter((t) => !t.rouge));
     const ajoutes = itemsDe(ts.filter((t) => t.rouge && t.c.n > 0)).map((i) => ({ ...i, rouge: true }));
     let retire = ts.filter((t) => t.rouge && t.c.n < 0).reduce((a, t) => a - t.c.n / t.c.d, 0);
-    for (let i = poses.length - 1; i >= 0 && retire > 1e-9; i--) { poses[i].retire = true; retire -= poses[i].part || 1; }
+    const fantome = ts.some((t) => t.fantome && t.c.n < 0);
+    for (let i = poses.length - 1; i >= 0 && retire > 1e-9; i--) { poses[i].retire = true; poses[i].fantome = fantome; retire -= poses[i].part || 1; }
     out.push(...poses, ...ajoutes);
   }
   return out;
@@ -629,14 +651,14 @@ function dessinTuile(p, cls = '') {
   const neg = p.s < 0, k = p.k;
   const lab = p.part ? (neg ? '−' : '') + p.partTexte : (neg ? '−' : '') + (k === 'x' ? 'x' : '1');
   const fs = p.part ? 20 : Math.max(9, Math.min(p.w, p.h) * 0.5);
-  const c = `tuile ${k} ${neg ? 'neg' : 'pos'}${p.rouge ? ' nouveau' : ''} ${cls}`;
+  const c = `tuile ${k} ${neg ? 'neg' : 'pos'}${p.rouge ? ' nouveau' : ''}${p.fantome ? ' fantome' : ''} ${cls}`;
   const ty = p.part ? p.y + p.h + 16 : p.y + p.h / 2;   // un morceau trop étroit porte son nombre dessous
   return `<g class="${c}"${st(p)}><rect class="corps" x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${Math.min(5, p.w / 4)}"/>`
     + (neg ? `<rect x="${p.x}" y="${p.y}" width="${p.w}" height="${p.h}" rx="${Math.min(5, p.w / 4)}" fill="url(#hachures)" pointer-events="none"/>` : '')
     + `<text class="${p.part ? 'hors' : ''}" x="${p.x + p.w / 2}" y="${ty}" font-size="${fs}">${lab}</text></g>`;
 }
 function dessinObjet(p, cls = '') {
-  const c = `objet ${p.k}${p.rouge ? ' nouveau' : ''}${p.retire ? ' retire' : ''} ${cls}`;
+  const c = `objet ${p.k}${p.rouge ? ' nouveau' : ''}${p.retire ? ' retire' : ''}${p.fantome ? ' fantome' : ''} ${cls}`;
   const fs = p.part ? 20 : Math.max(9, Math.min(p.w, p.h) * 0.5);
   const lab = p.part ? p.partTexte : (p.k === 'x' ? 'x' : '1');
   let corps;
@@ -674,21 +696,35 @@ function animerPaires(places) {
   return zeros;
 }
 
+/** L'état dessiné : l'état réel, plus le terme en cours de composition en transparence (avant validation). */
+function etatAffiche() {
+  const t = S.res.phase === 'reduit' ? termeEnAttente() : null;
+  if (!t) return S.res.etat;
+  const f = () => ({ c: { ...t.c }, x: t.x, rouge: true, fantome: true });
+  return { g: [...S.res.etat.g, f()], d: [...S.res.etat.d, f()] };
+}
+/** Sous chaque membre : « côté des x » / « côté des nombres » une fois le côté choisi. */
+function etiquetteCote(c) {
+  if (!S.coteChoisi || !S.res) return { cls: 'etiquette', txt: `membre de ${c === 'g' ? 'gauche' : 'droite'}` };
+  return c === S.coteX ? { cls: 'etiquette cote', txt: 'côté des x' } : { cls: 'etiquette cote', txt: 'côté des nombres' };
+}
 const ZONES_TUILES = { g: { x: 30, y: 40, w: 420, h: 430 }, d: { x: 550, y: 40, w: 420, h: 430 } };
-function scTuiles({ annuler, groupes, faux, entree, final } = {}) {
+function scTuiles({ annuler, groupes, faux, entree, final, apercuDiv } = {}) {
   let h = DEFS;
   for (const c of ['g', 'd']) {
     const z = ZONES_TUILES[c];
     h += `<rect class="tapis" x="${z.x - 12}" y="${z.y - 18}" width="${z.w + 24}" height="${z.h + 36}" rx="18"/>`;
-    h += `<text class="etiquette" x="${z.x + z.w / 2}" y="${z.y + z.h + 46}">membre de ${c === 'g' ? 'gauche' : 'droite'}</text>`;
+    h += `<text class="${etiquetteCote(c).cls}" x="${z.x + z.w / 2}" y="${z.y + z.h + 46}">${etiquetteCote(c).txt}</text>`;
   }
   h += `<text class="signe-eq${faux ? ' faux' : ''}${entree && !faux ? ' pulse' : ''}" x="500" y="255">${faux ? '≠' : '='}</text>`;
   if (groupes) return h + dessinGroupes(groupes, 'tuiles');
+  if (apercuDiv) { const a = apercuPartage(ZONES_TUILES, 'tuiles', apercuDiv); if (a) return h + a; }
   const xNonEntier = ['g', 'd'].flatMap((c) => S.res.etat[c]).find((t) => t.x && t.c.d !== 1);
   if (xNonEntier) return DEFS + `<text class="avis" x="500" y="230" style="font-size:44px;font-family:var(--maths)">${membreTexte([{ ...xNonEntier, rouge: false }])}</text>`
     + `<text class="avis" x="500" y="300" style="font-size:26px">pas de tuile pour un coefficient non entier :</text>`
     + `<text class="avis" x="500" y="340" style="font-size:26px">l’écriture prend le relais</text>`;
-  const lots = ['g', 'd'].map((c) => [annuler ? marquerPaires(itemsDe(S.res.etat[c]), c) : itemsDe(S.res.etat[c]), ZONES_TUILES[c]]);
+  const E = etatAffiche();
+  const lots = ['g', 'd'].map((c) => [annuler ? marquerPaires(itemsDe(E[c]), c) : itemsDe(E[c]), ZONES_TUILES[c]]);
   if (lots.some(([it]) => it.length > 80)) return h + `<text class="avis" x="500" y="500">Nombres trop grands pour être dessinés : l'écriture prend le relais.</text>`;
   const s = echelleCommune(lots, TAILLES.tuiles);
   if (s === null) return h + `<text class="avis" x="500" y="500">Trop de tuiles pour les dessiner.</text>`;
@@ -705,6 +741,31 @@ function scTuiles({ annuler, groupes, faux, entree, final } = {}) {
     }
   });
   return h + zeros;
+}
+/** Aperçu en direct du diviseur choisi : le côté des x est découpé en |n| parts (les x répartis un à un),
+ *  l'autre côté reste tel quel. Le bon diviseur donne exactement une tuile x par part. */
+function apercuPartage(zones, modele, n) {
+  const iso = S.res.formeIsolee();
+  if (!iso || iso.a.d !== 1 || Math.abs(n) > 8 || Math.abs(iso.a.n) > 16) return null;
+  const parts = Math.abs(n), a = iso.a.n, tailles = TAILLES[modele];
+  const dessiner = modele === 'tuiles' ? dessinTuile : dessinObjet;
+  const zx = zones[iso.cote], zk = zones[iso.cote === 'g' ? 'd' : 'g'];
+  const sous = Array.from({ length: parts }, (_, i) => ({ x: zx.x + i * zx.w / parts + 4, y: zx.y + 6, w: zx.w / parts - 8, h: zx.h - 12 }));
+  const groupes = sous.map(() => []);
+  for (let j = 0; j < Math.abs(a); j++) groupes[j % parts].push({ k: 'x', s: Math.sign(a), rouge: false, terme: 0 });
+  const itemsK = itemsDe(S.res.etat[iso.cote === 'g' ? 'd' : 'g']);
+  const lots = [...sous.map((z, i) => [groupes[i], z]), [itemsK, zk]];
+  const s = echelleCommune(lots.filter(([it]) => it.length), tailles, 1.2);
+  if (s === null) return null;
+  const juste = n === a, egal = Math.abs(a) % parts === 0;
+  let h = '';
+  sous.forEach((z, i) => {
+    h += `<rect class="cadre-groupe${juste ? ' choisi' : ''}" x="${z.x - 2}" y="${z.y - 2}" width="${z.w + 4}" height="${z.h + 4}" rx="10"/>`;
+    h += (ranger(groupes[i], z, s, tailles, modele === 'balance') || []).map((p) => dessiner(p)).join('');
+  });
+  h += (ranger(itemsK, zk, s, tailles, modele === 'balance') || []).map((p) => dessiner(p)).join('');
+  if (!egal) h += `<text class="avis alerte" x="${zx.x + zx.w / 2}" y="${zx.y + 30}">parts inégales</text>`;
+  return h;
 }
 /** Partage de chaque membre en |a| parts égales (étape 2). */
 function dessinGroupes(gr, modele) {
@@ -730,7 +791,7 @@ function geometrieBalance(theta) {
   const fin = (sg) => ({ x: P.x + sg * L * Math.cos(r), y: P.y + sg * L * Math.sin(r) });
   return { P, L, g: fin(-1), d: fin(1) };
 }
-function scBalance(theta, { marque, groupes, entree, final, trace } = {}) {
+function scBalance(theta, { marque, groupes, entree, final, trace, apercuDiv } = {}) {
   const G = geometrieBalance(theta);
   let h = DEFS;
   h += `<path class="bois" d="M486 ${G.P.y} L452 500 H548 L514 ${G.P.y} Z"/><rect class="bois" x="380" y="496" width="240" height="22" rx="8"/>`;
@@ -743,9 +804,12 @@ function scBalance(theta, { marque, groupes, entree, final, trace } = {}) {
   }
   h += `<rect class="bois" x="${-G.L}" y="-9" width="${2 * G.L}" height="18" rx="9" transform="translate(${G.P.x} ${G.P.y}) rotate(${theta})"/>`;
   h += `<circle cx="${G.P.x}" cy="${G.P.y}" r="13" fill="var(--surface)" stroke="var(--bois)" stroke-width="5"/>`;
+  if (S.coteChoisi) for (const c of ['g', 'd']) h += `<text class="etiquette cote" x="${c === 'g' ? 170 : 830}" y="${Math.min(530, G[c].y + 345)}">${etiquetteCote(c).txt}</text>`;
   if (groupes) return h + dessinGroupes({ ...groupes, zones }, 'balance');
   if (arguments[1] && arguments[1].vide) return h;
-  const lots = ['g', 'd'].map((c) => [objetsPlateau(S.res.etat[c]), zones[c]]);
+  if (apercuDiv) { const a = apercuPartage(zones, 'balance', apercuDiv); if (a) return h + a; }
+  const E = etatAffiche();
+  const lots = ['g', 'd'].map((c) => [objetsPlateau(E[c]), zones[c]]);
   const s = echelleCommune(lots, TAILLES.balance, 1.1);
   if (s === null) return h + `<text class="avis" x="500" y="530">Trop d'objets pour les dessiner.</text>`;
   let n = 0;
@@ -888,24 +952,73 @@ function conseilCote() {
   return `Conseillé : le plus de x${comp}.`;
 }
 const TUILES_CHOIX = [{ x: true, s: 1 }, { x: true, s: -1 }, { x: false, s: 1 }, { x: false, s: -1 }];
-function libelleTuile(t, n = 1) {
-  if (S.modele === 'balance') {
-    const quoi = t.x ? (n > 1 ? 'boîtes' : 'boîte') : 'poids';
-    return `${t.s > 0 ? 'ajouter' : 'enlever'} ${n > 1 ? n + ' ' : 'un' + (t.x ? 'e ' : ' ')}${quoi}`;
-  }
-  return t.s > 0 ? (t.x ? 'tuile x' : 'tuile 1') : (t.x ? 'tuile −x' : 'tuile −1');
+/** Le terme en attente : chaque appui sur +x, −x, +1, −1 s'ajoute au total (4 × « −x » = −4x). */
+function termeEnAttente() { return S.attente ? M.terme(M.fr(S.attente.n), S.attente.x) : null; }
+function rendrePave() {
+  $('#pave').innerHTML = TUILES_CHOIX.map((t, i) =>
+    `<button type="button" data-i="${i}" aria-label="${t.s > 0 ? 'plus' : 'moins'} ${t.x ? 'x' : '1'}">${glyphe(t.x ? 'x' : 'u', S.modele === 'balance' ? 1 : t.s, 36)}<span>${t.s > 0 ? '+' : '−'}${t.x ? '<i>x</i>' : '1'}</span></button>`).join('');
+  rendreApercu();
 }
-function termeChoisi() { return M.terme(M.fr(S.tuile.s * S.quantite), S.tuile.x); }
-function rendreChoixTuiles() {
-  $('#choix-tuiles').innerHTML = TUILES_CHOIX.map((t, i) => {
-    const on = t.x === S.tuile.x && t.s === S.tuile.s;
-    return `<button class="tuile-choix" type="button" data-i="${i}" aria-pressed="${on}">${glyphe(t.x ? 'x' : 'u', t.s, 44)}<span>${t.s > 0 ? '+' : '−'} ${libelleTuile(t)}</span></button>`;
-  }).join('');
-  $('#quantite').textContent = S.quantite;
-  $('#apercu').innerHTML = htmlMembre([termeChoisi()]);
-  $('#ajouter-txt').textContent = S.modele === 'balance'
-    ? `${libelleTuile(S.tuile, S.quantite).replace(/^./, (c) => c.toUpperCase())} de chaque côté`
-    : 'Ajouter aux deux membres';
+function rendreApercu() {
+  const t = termeEnAttente(), ap = $('#apercu');
+  ap.classList.toggle('vide', !t);
+  if (!t) ap.textContent = 'appuie sur +x, −x, +1 ou −1';
+  else if (S.modele === 'balance') {
+    const n = Math.abs(S.attente.n), quoi = S.attente.x ? (n > 1 ? 'boîtes' : 'boîte') : 'poids';
+    ap.innerHTML = `${htmlMembre([t])} <small style="font-family:system-ui;font-size:.85rem;color:var(--doux)">(${S.attente.n > 0 ? 'ajouter' : 'enlever'} ${n} ${quoi})</small>`;
+  } else ap.innerHTML = htmlMembre([t]);
+  $('#ajouter').disabled = !t || S.occupe;
+  $('#effacer').hidden = !t;
+  $('#ajouter-txt').innerHTML = !t ? 'Ajouter aux deux membres'
+    : S.modele === 'balance'
+      ? `${S.attente.n > 0 ? 'Ajouter' : 'Enlever'} ${Math.abs(S.attente.n)} ${S.attente.x ? (Math.abs(S.attente.n) > 1 ? 'boîtes' : 'boîte') : 'poids'} de chaque plateau`
+      : `Ajouter <span style="font-family:var(--maths)">${htmlMembre([t])}</span> aux deux membres`;
+  // aperçu dans l'image : ce qui va arriver dans les deux membres
+  if (S.res.phase === 'reduit' && !S.occupe && !(S.palier === 3 && !S.imageVue)) {
+    if (S.modele === 'tuiles') $('#svg').innerHTML = scTuiles({});
+    else if (balancePossible().ok) $('#svg').innerHTML = scBalance(S.theta, {});
+  }
+}
+function appuiPave(t) {
+  if (S.attente && S.attente.x === t.x) S.attente.n += t.s;
+  else S.attente = { x: t.x, n: t.s };
+  if (S.attente.n === 0) S.attente = null;
+  else if (Math.abs(S.attente.n) > 30) S.attente.n = Math.sign(S.attente.n) * 30;
+  rendreApercu();
+  const ap = $('#apercu'); ap.classList.remove('bump'); void ap.offsetWidth; ap.classList.add('bump');
+}
+/** Diviseur réglé avec − / + et ± ; jamais 0. */
+function pasDiviseur(d) {
+  let v = (S.diviseur.d === 1 ? S.diviseur.n : 2) + d; if (v === 0) v += d;
+  S.diviseur = M.fr(Math.max(-20, Math.min(20, v))); majDivision();
+}
+function majDivision() {
+  const iso = S.res.formeIsolee();
+  const v = $('#div-verdict');
+  if (!iso) { v.textContent = ''; return; }
+  const entier = iso.a.d === 1, D = S.diviseur;
+  // coefficient entier : compteur − / + (et partage dessiné) ; sinon : toucher un nombre de l'équation
+  $('#div-stepper').hidden = !entier;
+  $('#div-choix').hidden = entier;
+  if (!entier) {
+    const nombres = [iso.a, iso.k].filter((f, i, l) => !M.estNul(f) && l.findIndex((g) => M.egal(g, f)) === i);
+    $('#div-choix').innerHTML = nombres.map((f, i) =>
+      `<button class="btn${M.egal(f, D) ? ' primaire' : ''}" type="button" data-i="${i}" style="font-family:var(--maths);font-size:1.2rem">${nb(f)}</button>`).join('');
+    $('#div-choix').dataset.nombres = JSON.stringify(nombres);
+  }
+  $('#div-n').textContent = nb(D);
+  $('#diviser').disabled = S.occupe || M.estNul(D);
+  const juste = M.egal(D, iso.a);
+  v.className = 'verdict ' + (juste ? 'ok' : 'ko');
+  const unX = S.modele === 'balance' ? 'boîte' : (iso.a.n < 0 && D.n > 0 ? 'tuile −x' : 'x');
+  v.textContent = juste ? (entier ? '✓ 1 x par part' : '✓ le nombre devant x')
+    : entier ? (Math.abs(D.n) === Math.abs(iso.a.n) && D.d === 1 ? `1 ${unX} par part… et le signe ?` : `${Math.abs(D.n)} parts`)
+    : (M.egal(D, M.oppose(iso.a)) ? 'et le signe ?' : '');
+  if (!S.occupe && !(S.palier === 3 && !S.imageVue)) {
+    const svg = $('#svg'), n = D.d === 1 ? D.n : 0;
+    if (S.modele === 'tuiles') svg.innerHTML = scTuiles(n ? { apercuDiv: n } : {});
+    else if (S.scene !== 'impossible') svg.innerHTML = scBalance(S.theta, n ? { apercuDiv: n } : {});
+  }
 }
 const ORDRE = { cote: 0, op: 1, reduire: 2, ecrire: 2, div: 3, ecrireval: 3, fin: 4, casse: 1 };
 function rendreDock() {
@@ -948,8 +1061,9 @@ function rendreDock() {
     });
     $('#conseil-cote').textContent = conseilCote();
   }
-  if (vrai === 'op') { rendreChoixTuiles(); $('#explo').hidden = !S.explorer; }
-  if (vrai === 'div') $('#forme-isolee').innerHTML = htmlMembre(res.etat.g) + ' <span>=</span> ' + htmlMembre(res.etat.d);
+  if (vrai === 'op') { rendrePave(); $('#explo').hidden = !S.explorer; }
+  if (vrai === 'div' && iso && iso.a.d !== 1 && S.diviseur.d === 1 && S.diviseur.n === 2) S.diviseur = M.fr(0, 1);
+  if (vrai === 'div') { $('#forme-isolee').innerHTML = htmlMembre(res.etat.g) + ' <span>=</span> ' + htmlMembre(res.etat.d); setTimeout(majDivision, 0); }
   // boutons auxiliaires
   $('#indice').hidden = !ecrit;
   $('#indice').disabled = S.occupe || ph === 'resolu' || ph === 'casse';
@@ -958,6 +1072,7 @@ function rendreDock() {
   $('#auto').hidden = ecrit || ph === 'resolu' || ph === 'casse' || vrai === 'reduire';
   $('#suivant').disabled = S.occupe;
   $$('#dock button, #dock input').forEach((b) => { if (!b.closest('.dock-aux') && b.id !== 'suivant') b.disabled = S.occupe; });
+  if (vrai === 'op') $('#ajouter').disabled = S.occupe || !S.attente;
   // saisie dans la rédaction
   const saisieReduite = ecrit && ph === 'a_reduire', saisieValeur = ecrit && res.attendValeur();
   $('#saisie').classList.toggle('visible', saisieReduite || saisieValeur);
@@ -1009,7 +1124,7 @@ function nouvelle(eq) {
   S.coteX = M.coteConseille(S.res.depart);
   S.coteChoisi = false;
   S.aides = 0; S.erreurs = 0; S.signes = 0; S.indice = 0; S.imageVue = false; S.voirOp = false; S.nbLignes = 0;
-  S.tuile = { x: true, s: -1 }; S.quantite = 1;
+  S.attente = null; S.diviseur = M.fr(2);
   choisirModeleAuto();
   S.theta = angleCible();
   rendre({ final: true });
@@ -1057,6 +1172,7 @@ async function faireDiviser(k) {
   const iso = res.formeIsolee();
   res.diviser(k);   // lève une erreur lisible si ce n'est pas le bon nombre
   avantAction();
+  $$('#toasts .toast').forEach((t) => t.remove());
   S.occupe = true;
   rendreCahier(); rendreDock();
   const a = iso.a, b = iso.k, n = Math.abs(a.n);
@@ -1095,6 +1211,7 @@ function apresEtape() {
 function ajouter(t, cote = 'deux') {
   const attendu = cote === 'deux' && S.coteChoisi ? M.etapeSuivante(S.res, S.coteX) : null;
   avantAction();
+  $$('#toasts .toast').forEach((t) => t.remove());
   S.res.ajouter(t, cote);
   rendre({ entree: true, trace: true });
   if (attendu && attendu.type === 'ajout' && attendu.terme.x === t.x && M.egal(t.c, M.oppose(attendu.terme.c))) {
@@ -1215,13 +1332,14 @@ $('#explorer').addEventListener('change', () => { S.explorer = $('#explorer').ch
 $('#animations').addEventListener('change', () => { S.animations = $('#animations').checked; ecrire('equations.animations', S.animations); });
 // dock
 $$('.carte-cote').forEach((b) => b.addEventListener('click', () => choisirCote(b.dataset.v)));
-$('#choix-tuiles').addEventListener('click', (e) => {
-  const b = e.target.closest('.tuile-choix'); if (!b) return;
-  S.tuile = TUILES_CHOIX[Number(b.dataset.i)]; rendreChoixTuiles();
+$('#pave').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b || S.occupe) return;
+  appuiPave(TUILES_CHOIX[Number(b.dataset.i)]);
 });
-$('#moins').addEventListener('click', () => { S.quantite = Math.max(1, S.quantite - 1); rendreChoixTuiles(); });
-$('#plus').addEventListener('click', () => { S.quantite = Math.min(20, S.quantite + 1); rendreChoixTuiles(); });
-$('#ajouter').addEventListener('click', prudent(() => ajouter(termeChoisi())));
+$('#effacer').addEventListener('click', () => { S.attente = null; rendreApercu(); });
+// la balance « impossible » se réévalue avec le terme en aperçu : on garde le dessin réel dans ce cas
+$('#ajouter').addEventListener('click', prudent(() => { const t = termeEnAttente(); if (!t) return; S.attente = null; ajouter(t); }));
+$('#ouvrir-terme').addEventListener('click', () => { const f = $('#f-terme'); f.hidden = !f.hidden; if (!f.hidden) $('#terme').focus(); });
 function lireTerme() {
   const ts = M.lireMembre($('#terme').value.trim());
   if (ts.length !== 1) throw new Error('écris un seul terme, par exemple −5x ou 7');
@@ -1231,14 +1349,19 @@ $('#f-terme').addEventListener('submit', prudent(() => {
   if (!$('#terme').value.trim()) { secouer($('#terme')); throw new Error('écris le terme à ajouter, par exemple −5x ou 7'); }
   const t = lireTerme(); $('#terme').value = ''; ajouter(t);
 }));
-const termeExplo = () => ($('#terme').value.trim() ? lireTerme() : termeChoisi());
+const termeExplo = () => ($('#terme').value.trim() ? lireTerme() : (termeEnAttente() || M.terme(M.fr(1), false)));
 $('#seul-g').addEventListener('click', prudent(() => ajouter(termeExplo(), 'g')));
 $('#seul-d').addEventListener('click', prudent(() => ajouter(termeExplo(), 'd')));
-$('#f-div').addEventListener('submit', prudent(async () => {
-  const t = $('#diviseur').value.trim();
-  if (!t) { secouer($('#diviseur')); throw new Error('écris le nombre par lequel diviser'); }
-  const v = M.lireValeur(t).f;
-  try { await faireDiviser(v); $('#diviseur').value = ''; } catch (e) { secouer($('#diviseur')); throw e; }
+$('#div-moins').addEventListener('click', () => pasDiviseur(-1));
+$('#div-plus').addEventListener('click', () => pasDiviseur(1));
+$('#div-signe').addEventListener('click', () => { S.diviseur = M.oppose(S.diviseur); majDivision(); });
+$('#div-choix').addEventListener('click', (e) => {
+  const b = e.target.closest('button'); if (!b) return;
+  const l = JSON.parse($('#div-choix').dataset.nombres || '[]');
+  S.diviseur = l[Number(b.dataset.i)]; majDivision();
+});
+$('#diviser').addEventListener('click', prudent(async () => {
+  try { await faireDiviser(S.diviseur); S.diviseur = M.fr(2); } catch (e) { secouer($('#div-verdict')); throw e; }
 }));
 $('#autre-op').addEventListener('click', () => { S.voirOp = true; rendreDock(); });
 $('#suivant').addEventListener('click', prudent(etapeSuivante));
