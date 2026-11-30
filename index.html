@@ -188,6 +188,19 @@ body.projection .formule .gros { font-size: 2rem; }
 .apercu.bump { animation: pulse-txt .25s ease-out; }
 @keyframes pulse-txt { 50% { transform: scale(1.2); } }
 .apercu { display: inline-block; min-width: 4ch; }
+.div-tete { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.div-q { font-family: var(--maths); font-size: 1.7rem; color: var(--rouge); min-width: 1.5ch; }
+.div-q.vide { color: var(--doux); }
+.pave-div { display: grid; grid-template-columns: repeat(9, minmax(0, 1fr)); gap: 8px; }
+.pave-div button { min-height: 52px; border-radius: 12px; border: 1.5px solid var(--bordure); background: var(--surface-2); cursor: pointer;
+  font-family: var(--maths); font-size: 1.35rem; transition: border-color .2s, background .2s, transform .1s; }
+.pave-div button:hover { border-color: var(--primaire); }
+.pave-div button:active { transform: scale(.94); }
+.pave-div button[aria-pressed="true"] { border-color: var(--rouge); background: color-mix(in srgb, var(--rouge) 12%, var(--surface)); color: var(--rouge); }
+.pave-div button.signe { font-family: system-ui, sans-serif; font-size: 1rem; font-weight: 700; color: var(--doux); }
+.pave-div button.signe[aria-pressed="true"] { color: var(--rouge); }
+@media (max-width: 620px) { .pave-div { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+#lignes li.apercu-ligne { opacity: .42; }
 .verdict { font-weight: 700; font-size: .95rem; padding: 6px 12px; border-radius: 99px; }
 .verdict.ok { background: var(--succes-doux); color: var(--succes); }
 .verdict.ko { background: var(--surface-2); color: var(--doux); }
@@ -446,18 +459,17 @@ body.projection .cles, body.projection .marque div { display: none; }
     </div>
 
     <div class="panneau-action" id="p-div" hidden>
-      <div class="composer" style="margin-top:0">
-        <span class="forme-isolee" id="forme-isolee"></span>
-        <span class="gros-signe">÷</span>
-        <span id="div-choix" class="ligne-actions"></span>
-        <div class="stepper" aria-label="Diviseur" id="div-stepper">
-          <button type="button" id="div-moins" aria-label="Diminuer">−</button><output id="div-n">2</output><button type="button" id="div-plus" aria-label="Augmenter">+</button>
-        </div>
-        <button class="btn" type="button" id="div-signe" title="Changer le signe">±</button>
-        <span class="verdict" id="div-verdict"></span>
-        <button class="btn primaire grand" type="button" id="diviser"><svg class="ic"><use href="#i-ok"/></svg>Diviser les deux membres</button>
+      <div class="div-tete"><span class="forme-isolee" id="forme-isolee"></span><span class="gros-signe">÷</span><span class="div-q" id="div-q">?</span></div>
+      <div class="pave-div" id="div-choix"></div>
+      <form class="ou-taper" id="f-div-autre" autocomplete="off" hidden>
+        <input class="champ petit" id="div-autre" type="text" placeholder="12 ou 0,5" aria-label="Autre diviseur">
+        <button class="btn" type="submit">OK</button>
+      </form>
+      <div class="composer">
+        <button class="btn primaire grand" type="button" id="diviser"><svg class="ic"><use href="#i-ok"/></svg><span id="diviser-txt">Diviser les deux membres</span></button>
+        <button class="lien" type="button" id="ouvrir-div-autre">autre nombre…</button>
+        <button class="lien" type="button" id="autre-op">+ autre opération</button>
       </div>
-      <button class="lien" type="button" id="autre-op">+ autre opération</button>
     </div>
 
     <div class="panneau-action" id="p-reduire" hidden>
@@ -516,7 +528,7 @@ const attendre = (ms) => new Promise((r) => setTimeout(r, reduit() ? 0 : ms));
 const S = {
   res: null, detail: false, explorer: false, animations: true, coteX: 'g', coteChoisi: false, palier: 1, modele: 'balance', niveau: 1,
   aides: 0, erreurs: 0, signes: 0, occupe: false, theta: 0, indice: 0, imageVue: false, scene: null,
-  attente: null, diviseur: M.fr(2), nbLignes: 0, voirOp: false,
+  attente: null, diviseur: null, divNeg: false, nbLignes: 0, voirOp: false,
 };
 
 // ------------------------------------------------------------ outils d'écriture
@@ -935,6 +947,7 @@ function rendreCahier() {
     return `<li class="${cls}">${badge}<span class="m">${htmlJetons(l.jetons)}</span></li>`;
   }).join('');
   S.nbLignes = lignes.length;
+  $('#lignes').insertAdjacentHTML('beforeend', ligneApercuDivision());
   $('#eq-actuelle').innerHTML = htmlJetons(lignes[0].jetons);
   const puce = $('#puce-cote');
   puce.hidden = !S.coteChoisi;
@@ -987,39 +1000,45 @@ function appuiPave(t) {
   rendreApercu();
   const ap = $('#apercu'); ap.classList.remove('bump'); void ap.offsetWidth; ap.classList.add('bump');
 }
-/** Diviseur réglé avec − / + et ± ; jamais 0. */
-function pasDiviseur(d) {
-  let v = (S.diviseur.d === 1 ? S.diviseur.n : 2) + d; if (v === 0) v += d;
-  S.diviseur = M.fr(Math.max(-20, Math.min(20, v))); majDivision();
+/* Division : l'élève touche un nombre (2 à 9, « − » pour les négatifs, ou un nombre de l'équation quand le
+   coefficient n'est pas entier) ; l'image montre le partage et la ligne s'écrit en gris avant d'être validée. */
+function choixDivision() {
+  const iso = S.res.formeIsolee();
+  if (!iso) return [];
+  if (iso.a.d !== 1) return [iso.a, iso.k].filter((f, i, l) => !M.estNul(f) && l.findIndex((g) => M.egal(g, f)) === i);
+  return [2, 3, 4, 5, 6, 7, 8, 9].map((n) => M.fr(S.divNeg ? -n : n));
 }
 function majDivision() {
   const iso = S.res.formeIsolee();
-  const v = $('#div-verdict');
-  if (!iso) { v.textContent = ''; return; }
-  const entier = iso.a.d === 1, D = S.diviseur;
-  // coefficient entier : compteur − / + (et partage dessiné) ; sinon : toucher un nombre de l'équation
-  $('#div-stepper').hidden = !entier;
-  $('#div-choix').hidden = entier;
-  if (!entier) {
-    const nombres = [iso.a, iso.k].filter((f, i, l) => !M.estNul(f) && l.findIndex((g) => M.egal(g, f)) === i);
-    $('#div-choix').innerHTML = nombres.map((f, i) =>
-      `<button class="btn${M.egal(f, D) ? ' primaire' : ''}" type="button" data-i="${i}" style="font-family:var(--maths);font-size:1.2rem">${nb(f)}</button>`).join('');
-    $('#div-choix').dataset.nombres = JSON.stringify(nombres);
-  }
-  $('#div-n').textContent = nb(D);
-  $('#diviser').disabled = S.occupe || M.estNul(D);
-  const juste = M.egal(D, iso.a);
-  v.className = 'verdict ' + (juste ? 'ok' : 'ko');
-  const unX = S.modele === 'balance' ? 'boîte' : (iso.a.n < 0 && D.n > 0 ? 'tuile −x' : 'x');
-  v.textContent = juste ? (entier ? '✓ 1 x par part' : '✓ le nombre devant x')
-    : entier ? (Math.abs(D.n) === Math.abs(iso.a.n) && D.d === 1 ? `1 ${unX} par part… et le signe ?` : `${Math.abs(D.n)} parts`)
-    : (M.egal(D, M.oppose(iso.a)) ? 'et le signe ?' : '');
+  if (!iso) return;
+  const D = S.diviseur, entier = iso.a.d === 1, liste = choixDivision();
+  $('#div-choix').innerHTML = (entier ? `<button type="button" class="signe" data-signe="1" aria-pressed="${S.divNeg}" title="Nombres négatifs">− …</button>` : '')
+    + liste.map((f, i) => `<button type="button" data-i="${i}" aria-pressed="${!!D && M.egal(D, f)}">${nb(f)}</button>`).join('');
+  $('#div-choix').dataset.nombres = JSON.stringify(liste);
+  $('#div-choix').style.gridTemplateColumns = entier ? '' : `repeat(${liste.length}, minmax(0, 6rem))`;
+  const q = $('#div-q');
+  q.textContent = D ? nbP(D) : '?';
+  q.classList.toggle('vide', !D);
+  $('#diviser').disabled = S.occupe || !D;
+  $('#diviser-txt').textContent = D ? `Diviser les deux membres par ${nbP(D)}` : 'Choisis un nombre';
+  rendreCahier();
+  if (!S.occupe) $('#legende').innerHTML = '';
   if (!S.occupe && !(S.palier === 3 && !S.imageVue)) {
-    const svg = $('#svg'), n = D.d === 1 ? D.n : 0;
+    const svg = $('#svg'), n = D && D.d === 1 ? D.n : 0;
     if (S.modele === 'tuiles') svg.innerHTML = scTuiles(n ? { apercuDiv: n } : {});
     else if (S.scene !== 'impossible') svg.innerHTML = scBalance(S.theta, n ? { apercuDiv: n } : {});
   }
 }
+/** La ligne [2] telle qu'elle s'écrira, en gris, tant que le diviseur n'est pas validé. */
+function ligneApercuDivision() {
+  const iso = S.res.phase === 'reduit' ? S.res.formeIsolee() : null, D = S.diviseur;
+  if (!iso || !D || $('#p-div').hidden) return '';
+  const frac = { t: 'frac', num: M.jetonsNombre(iso.k), den: M.jetonsNombre(D, true) };
+  const cx = S.detail ? { t: 'frac', num: M.jetonsMembre([M.terme(iso.a, true)]), den: M.jetonsNombre(D, true) } : { t: 'x' };
+  const j = iso.cote === 'g' ? [cx, { t: 'eq' }, frac] : [frac, { t: 'eq' }, cx];
+  return `<li class="division apercu-ligne"><span class="badge">2</span><span class="m">${htmlJetons(j)}</span></li>`;
+}
+
 const ORDRE = { cote: 0, op: 1, reduire: 2, ecrire: 2, div: 3, ecrireval: 3, fin: 4, casse: 1 };
 function rendreDock() {
   const res = S.res, ph = res.phase, p = S.palier, ecrit = p >= 2;
@@ -1062,7 +1081,6 @@ function rendreDock() {
     $('#conseil-cote').textContent = conseilCote();
   }
   if (vrai === 'op') { rendrePave(); $('#explo').hidden = !S.explorer; }
-  if (vrai === 'div' && iso && iso.a.d !== 1 && S.diviseur.d === 1 && S.diviseur.n === 2) S.diviseur = M.fr(0, 1);
   if (vrai === 'div') { $('#forme-isolee').innerHTML = htmlMembre(res.etat.g) + ' <span>=</span> ' + htmlMembre(res.etat.d); setTimeout(majDivision, 0); }
   // boutons auxiliaires
   $('#indice').hidden = !ecrit;
@@ -1124,7 +1142,7 @@ function nouvelle(eq) {
   S.coteX = M.coteConseille(S.res.depart);
   S.coteChoisi = false;
   S.aides = 0; S.erreurs = 0; S.signes = 0; S.indice = 0; S.imageVue = false; S.voirOp = false; S.nbLignes = 0;
-  S.attente = null; S.diviseur = M.fr(2);
+  S.attente = null; S.diviseur = null; S.divNeg = false;
   choisirModeleAuto();
   S.theta = angleCible();
   rendre({ final: true });
@@ -1352,16 +1370,27 @@ $('#f-terme').addEventListener('submit', prudent(() => {
 const termeExplo = () => ($('#terme').value.trim() ? lireTerme() : (termeEnAttente() || M.terme(M.fr(1), false)));
 $('#seul-g').addEventListener('click', prudent(() => ajouter(termeExplo(), 'g')));
 $('#seul-d').addEventListener('click', prudent(() => ajouter(termeExplo(), 'd')));
-$('#div-moins').addEventListener('click', () => pasDiviseur(-1));
-$('#div-plus').addEventListener('click', () => pasDiviseur(1));
-$('#div-signe').addEventListener('click', () => { S.diviseur = M.oppose(S.diviseur); majDivision(); });
 $('#div-choix').addEventListener('click', (e) => {
-  const b = e.target.closest('button'); if (!b) return;
-  const l = JSON.parse($('#div-choix').dataset.nombres || '[]');
-  S.diviseur = l[Number(b.dataset.i)]; majDivision();
+  const b = e.target.closest('button'); if (!b || S.occupe) return;
+  $$('#toasts .toast').forEach((t) => t.remove());
+  if (b.dataset.signe) {
+    S.divNeg = !S.divNeg;
+    if (S.diviseur && S.diviseur.d === 1) S.diviseur = M.oppose(S.diviseur);
+  } else S.diviseur = JSON.parse($('#div-choix').dataset.nombres || '[]')[Number(b.dataset.i)];
+  majDivision();
 });
+$('#ouvrir-div-autre').addEventListener('click', () => { const f = $('#f-div-autre'); f.hidden = !f.hidden; if (!f.hidden) $('#div-autre').focus(); });
+$('#f-div-autre').addEventListener('submit', prudent(() => {
+  const t = $('#div-autre').value.trim();
+  if (!t) { secouer($('#div-autre')); return; }
+  const v = M.lireValeur(t).f;
+  if (M.estNul(v)) throw new Error('on ne divise jamais par 0');
+  S.diviseur = v; S.divNeg = v.n < 0; $('#div-autre').value = ''; $('#f-div-autre').hidden = true; majDivision();
+}));
 $('#diviser').addEventListener('click', prudent(async () => {
-  try { await faireDiviser(S.diviseur); S.diviseur = M.fr(2); } catch (e) { secouer($('#div-verdict')); throw e; }
+  if (!S.diviseur) return;
+  try { const k = S.diviseur; await faireDiviser(k); S.diviseur = null; S.divNeg = false; }
+  catch (e) { secouer($('#div-choix')); throw e; }
 }));
 $('#autre-op').addEventListener('click', () => { S.voirOp = true; rendreDock(); });
 $('#suivant').addEventListener('click', prudent(etapeSuivante));
