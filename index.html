@@ -79,6 +79,7 @@ svg.ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-wid
 .eq-actuelle { font-family: var(--maths); font-size: 1.55rem; padding: 4px 18px; border-radius: 999px; border: 1px dashed transparent;
   background: transparent; cursor: text; color: var(--bleu); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eq-actuelle:hover { border-color: var(--bordure); background: var(--surface-2); }
+.eq-actuelle .crayon { width: 18px; height: 18px; margin-left: 10px; color: var(--doux); vertical-align: middle; }
 #form-eq { display: none; gap: 8px; width: min(480px, 100%); }
 #form-eq.ouvert { display: flex; }
 #form-eq input { flex: 1; min-width: 0; height: 44px; border-radius: 12px; border: 1.5px solid var(--primaire); padding: 0 14px;
@@ -343,8 +344,10 @@ body.projection .cles, body.projection .marque div { display: none; }
 @media (max-width: 720px) {
   .barre { flex-wrap: wrap; padding: 10px 16px; }
   .eq-zone { order: 3; flex-basis: 100%; }
-  .marque div { display: none; }
-  .outils { margin-left: auto; }
+  .marque { display: none; }
+  .outils { width: 100%; justify-content: space-between; gap: 6px; }
+  .outils .btn { padding: 0 12px; }
+  .outils .txt-long { display: none; }
   .reglages, main { padding-left: 16px; padding-right: 16px; }
   .seg button .txt-long { display: none; }
   #cahier { position: static; }
@@ -384,6 +387,7 @@ body.projection .cles, body.projection .marque div { display: none; }
   </div>
   <div class="outils">
     <button class="btn primaire" id="nouvelle" type="button"><svg class="ic"><use href="#i-nouveau"/></svg><span class="txt-long">Nouvelle équation</span></button>
+    <button class="btn" id="taper-eq" type="button" title="Taper ta propre équation"><svg class="ic"><use href="#i-crayon"/></svg><span class="txt-long">Mon équation</span></button>
     <button class="rond" id="btn-reglages" type="button" aria-expanded="false" aria-label="Réglages" title="Réglages"><svg class="ic"><use href="#i-reglages"/></svg></button>
     <button class="rond" id="projection" type="button" aria-pressed="false" aria-label="Mode projection" title="Mode projection (plein écran)"><svg class="ic"><use href="#i-plein"/></svg></button>
   </div>
@@ -948,7 +952,7 @@ function rendreCahier() {
   }).join('');
   S.nbLignes = lignes.length;
   $('#lignes').insertAdjacentHTML('beforeend', ligneApercuDivision());
-  $('#eq-actuelle').innerHTML = htmlJetons(lignes[0].jetons);
+  $('#eq-actuelle').innerHTML = htmlJetons(lignes[0].jetons) + '<svg class="ic crayon" aria-hidden="true"><use href="#i-crayon"/></svg>';
   const puce = $('#puce-cote');
   puce.hidden = !S.coteChoisi;
   puce.textContent = `x ${nomCote(S.coteX)}`;
@@ -1296,14 +1300,16 @@ selNiveau.addEventListener('change', () => { S.niveau = Number(selNiveau.value);
 $('#nouvelle').addEventListener('click', tirerNouvelle);
 $('#nouvelle-fin').addEventListener('click', tirerNouvelle);
 // l'équation affichée en haut : un clic pour en taper une autre
-$('#eq-actuelle').addEventListener('click', () => {
+function ouvrirSaisieEq() {
   $('#eq-actuelle').hidden = true; $('#form-eq').classList.add('ouvert');
   $('#mon-eq').value = membreTexte(S.res.depart.g) + ' = ' + membreTexte(S.res.depart.d);
   $('#mon-eq').focus(); $('#mon-eq').select();
-});
+}
+$('#eq-actuelle').addEventListener('click', ouvrirSaisieEq);
+$('#taper-eq').addEventListener('click', ouvrirSaisieEq);
 function fermerSaisieEq() { $('#form-eq').classList.remove('ouvert'); $('#eq-actuelle').hidden = false; }
 $('#mon-eq').addEventListener('keydown', (e) => { if (e.key === 'Escape') fermerSaisieEq(); });
-$('#mon-eq').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.closest('#form-eq') == null) fermerSaisieEq(); }, 150));
+$('#mon-eq').addEventListener('blur', () => setTimeout(() => { if (document.activeElement?.closest('#form-eq') == null && document.activeElement?.id !== 'taper-eq') fermerSaisieEq(); }, 150));
 $('#form-eq').addEventListener('submit', prudent(() => {
   const t = $('#mon-eq').value.trim();
   if (!t) throw new Error('tape une équation, par exemple 3x − 7 = 5x + 2');
